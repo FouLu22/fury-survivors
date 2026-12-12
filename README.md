@@ -50,6 +50,18 @@ npx http-server -p 8080 -c-1
 
 Then open http://localhost:8080.
 
+`npm start` does the same with no extra packages (`node tests/serve.mjs`, port 8080).
+
+## Smoke test
+
+```bash
+npm install
+npx playwright install chromium   # once
+npm test
+```
+
+`tests/smoke.spec.js` boots the game in headless Chromium, starts a solo run as Vesper through the menu, walks until the first level-up screen opens and fails on any page error, `console.error` or error the game records. Requests to anything other than the local server are blocked, so the test never reaches Firebase or the co-op relay.
+
 ## Layout
 
 ```

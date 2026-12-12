@@ -81,7 +81,7 @@ export const SPRITES = Object.fromEntries([
   chara('heroine', '#e0603a'),
   item('heroine_portrait', 48, 48, '#e0603a', 'rect'),
   chara('mage', '#6a5cff'),
-  art('mage_menu', 164, 223, { density: HD, origin: FEET }),
+  art('mage_menu', 168, 252, { density: HD, origin: FEET }),
   item('mage_portrait', 48, 48, '#6a5cff', 'rect'),
   // Плавный аниме-арт героя для меню (ui/hero-art.js): не пиксели, уменьшается линейно
   smoothArt('mage_full', 'assets/art/vesper_full.png', 1024, 1536),

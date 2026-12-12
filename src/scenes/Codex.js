@@ -24,6 +24,7 @@ import { createTextInput } from '../ui/dom-input.js';
 import { animateCharacter } from '../render/anim.js';
 import { isSeen, weaponDps, PICKUP_KINDS, validCodexId } from '../core/codex.js';
 import { getCodex, fetchCodex, replaceCodex } from '../services/codex.js';
+import { ONLINE_ENABLED } from '../config/online.js';
 import { UNIQUES } from '../data/items.js';
 import { getInventory } from '../services/inventory.js';
 import {
@@ -816,9 +817,12 @@ export class CodexScene extends Phaser.Scene {
     this.idBtn = this.keyed(this.nav.add(item), 'id');
     this.idLabel = idLabel;
     // Restore по правому краю панелей
-    this.button('restore', {
-      x: GAME_WIDTH - M - BAR.w / 2, y: BAR_Y, w: BAR.w, h: BAR.h, size: 12, label: t('codex.restore'), onSelect: () => this.openModal(),
-    });
+    // Restore читает копию из Firestore: без своего Firebase (src/config/online.js) кнопки нет
+    if (ONLINE_ENABLED) {
+      this.button('restore', {
+        x: GAME_WIDTH - M - BAR.w / 2, y: BAR_Y, w: BAR.w, h: BAR.h, size: 12, label: t('codex.restore'), onSelect: () => this.openModal(),
+      });
+    }
     if (this.pendingFlash) {
       this.flashId(this.pendingFlash);
       this.pendingFlash = '';

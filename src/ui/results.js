@@ -13,6 +13,7 @@ import { validateNick, pairName } from '../core/nick.js';
 import { computeScore, submitScore, fetchTop10, rankOf } from '../services/leaderboard.js';
 import { readNick, writeNick } from '../services/nick-store.js';
 import { createTextInput } from './dom-input.js';
+import { ONLINE_ENABLED } from '../config/online.js';
 import { addHeroArt } from './hero-art.js';
 
 const CONFETTI = [0xffd84a, 0xff7a3d, 0x4fc3ff, 0xff6fb0, 0x8cff6a, 0xffffff];
@@ -157,6 +158,13 @@ export function buildResults(scene, sim,
   });
   nick.el.addEventListener('nick-enter', submit);
   if (score <= 0) { submitBtn.setDisabled(true); nick.el.disabled = true; }
+  // Онлайн-таблица выключена (src/config/online.js): отправка недоступна, поле и кнопка неактивны
+  if (!ONLINE_ENABLED) {
+    submitted = true;
+    submitBtn.setDisabled(true);
+    nick.el.disabled = true;
+    say('result.local_only');
+  }
 
   // кооп: повтор только через новое лобби, кнопка Retry не показывается
   if (!coop) {
@@ -170,7 +178,8 @@ export function buildResults(scene, sim,
     onSelect: () => { scene.scene.stop('Game'); scene.scene.start('Menu'); },
   });
   // С сохранённым ником сразу на Submit (геймпад: A), иначе на поле.
-  if (score > 0 && validateNick(nick.el.value).ok) nav.focus(nav.items.indexOf(submitBtn));
+  if (!ONLINE_ENABLED) nav.focus(nav.items.length - (coop ? 1 : 2)); // Retry (в коопе Menu)
+  else if (score > 0 && validateNick(nick.el.value).ok) nav.focus(nav.items.indexOf(submitBtn));
   else nav.focus(nav.items.indexOf(fieldItem));
 
   const baseUpdate = nav.update.bind(nav);

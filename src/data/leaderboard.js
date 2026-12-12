@@ -1,20 +1,11 @@
 // Онлайн-таблица рекордов: конфиг, лимиты и формула очков. Логики здесь нет.
-// Бэкенд: Cloud Firestore, собственный проект fury-survivors, база (default), коллекция 'fury_scores'.
+// Бэкенд: Cloud Firestore (проект задаётся в src/config/online.js), база (default), коллекция 'fury_scores'.
 // Правила: firestore.rules в корне, публикуются вручную в консоли.
 
-// Публичный конфиг web-приложения проекта fury-survivors (не секрет: что можно читать и писать,
-// решают только правила). measurementId не нужен: Analytics игра не подключает.
-export const FIREBASE_CONFIG = {
-  apiKey: 'AIzaSyBJV2mRO3DxJ2OBmG_AK3jA5bQ9ta3WPYU',
-  authDomain: 'fury-survivors.firebaseapp.com',
-  projectId: 'fury-survivors',
-  storageBucket: 'fury-survivors.firebasestorage.app',
-  messagingSenderId: '489472154496',
-  appId: '1:489472154496:web:9532f74e2d59a611cd7f65',
-};
-
-// Имя базы не входит в web-конфиг. null = база (default).
-export const FIRESTORE_DB_ID = null;
+// Firebase config, database id and SDK URL come from src/config/online.js (off by default).
+import { ONLINE } from '../config/online.js';
+export const FIREBASE_CONFIG = ONLINE.firebase;
+export const FIRESTORE_DB_ID = ONLINE.firestoreDbId;
 export const COLLECTION = 'fury_scores';
 // Кооп: своя таблица. Имя записи — пара ников через PAIR.sep (хост первым), пара с другими никами уникальна.
 export const COLLECTION_COOP = 'fury_scores_coop';
@@ -26,10 +17,10 @@ export const STAGE_FIELD = { key: 'stage', re: /^[a-z_]{1,20}$/, fallback: 'fore
 // Режимы таблицы: коллекция и как читать поле name.
 export const MODES = { solo: { collection: COLLECTION }, coop: { collection: COLLECTION_COOP } };
 // Публичный IP отправителя в документе (ip): при одинаковом IP в таблице остаётся только лучшая запись
-// (один человек под разными никами не занимает несколько строк). Берётся с ipify при отправке; если не
+// (один человек под разными никами не занимает несколько строк). Берётся с ONLINE.ipLookupUrl (по умолчанию выключено); если не
 // удалось за timeoutMs, поле не пишется. Правила допускают его отсутствие.
-export const IP_FIELD = { key: 'ip', max: 45, url: 'https://api.ipify.org?format=json', timeoutMs: 3000 };
-export const SDK_URL = 'https://www.gstatic.com/firebasejs/12.19.0';
+export const IP_FIELD = { key: 'ip', max: 45, url: ONLINE.ipLookupUrl, timeoutMs: 3000 };
+export const SDK_URL = ONLINE.sdkUrl;
 
 // Ник: 3-6 символов [A-Za-z0-9], хранится в верхнем регистре. Зеркалит firestore.rules.
 export const NICK = { min: 3, max: 6, re: /^[A-Za-z0-9]+$/, storageKey: 'fury-survivors.nick' };

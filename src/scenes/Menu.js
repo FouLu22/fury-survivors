@@ -7,6 +7,7 @@ import { stopMusic } from '../audio/sfx.js';
 import { requestFullscreen } from '../ui/fullscreen.js';
 import { DIFFICULTIES, DEFAULT_DIFFICULTY } from '../data/difficulty.js';
 import { getCodex } from '../services/codex.js';
+import { ONLINE_ENABLED } from '../config/online.js';
 import { difficultyOpen } from '../core/codex.js';
 import { getSetting, setSetting, isMobile } from '../ui/settings.js';
 import { createTextInput } from '../ui/dom-input.js';
@@ -118,7 +119,7 @@ export class MenuScene extends Phaser.Scene {
         ['achievements', t('menu.achievements'), () => this.scene.start('Achievements', { from: 'Menu' })],
         ['leaderboard', t('menu.leaderboard'), () => this.scene.start('Leaderboard')],
         ['settings', t('menu.settings'), () => this.show('settings')],
-      ];
+      ].filter(([id]) => ONLINE_ENABLED || (id !== 'coop' && id !== 'leaderboard')); // без своего Firebase
       rows.forEach(([, label, fn], i) => row(i, label, fn));
       const was = this.from === 'hero' || this.from === 'difficulty' ? 'play' : this.from;
       focus = Math.max(0, rows.findIndex((r) => r[0] === was));

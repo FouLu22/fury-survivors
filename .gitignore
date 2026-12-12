@@ -14,11 +14,11 @@ CLAUDE.md
 VISION.md
 docs/
 tools/
-tests/
 .claude/
 assets/raw/
 eslint.config.js
-playwright.config.js
-package.json
-package-lock.json
 firestore.rules
+
+# Package manifest, smoke test and its config are tracked; only their outputs are ignored
+test-results/
+playwright-report/

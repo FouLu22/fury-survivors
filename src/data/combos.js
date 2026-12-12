@@ -19,4 +19,6 @@ export const COMBOS = [
   { from: ['beam', 'speed'], result: 'prism_ray' },
   { from: ['wisp', 'xp_gain'], result: 'spirit_choir' },
   { from: ['meteor', 'thorns'], result: 'starfall' },
+  // Пассивка magic уже у miasma: эволюция ждёт только своё оружие на максимуме и взятую пассивку, общая пара не мешает.
+  { from: ['hex_volley', 'magic'], result: 'witching_hour' },
 ];

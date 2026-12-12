@@ -61,6 +61,9 @@ const WO = FX.weaponOrigin;
 //   impale     : копьё в ближайшего врага: speed, duration — полёт, hitRadius; пробивает 1 + pierce врагов и
 //                пригвождает каждого на pin с (стоит на месте, боссы вполсилы); потом втыкается в землю;
 //                burst — радиус взрыва воткнувшегося копья (урон damage, пригвождение), необязательно
+//   grimoire   : книга (спрайт book) парит у плеча героя и раз в cooldown пускает залп из amount самонаводящихся
+//                снарядов (sprite) в разных врагов: speed, duration — время полёта, pierce; spread — полуугол веера
+//                (рад, по умолчанию WEAPON_BEHAVIOR.grimoire.spread), turn — доворот рад/с (необязательно)
 //   ice_orb    : amount крупных медленных шаров к ближайшему врагу: area — радиус шара, speed, duration — время жизни;
 //                пробивает всех, бьёт каждого внутри раз в tick на damage и замораживает (скорость × slow ещё
 //                slowTime с); turn — рад/с, шары закручиваются спиралью и выходят во все стороны (необязательно)
@@ -120,6 +123,14 @@ export const WEAPON_BEHAVIOR = {
   summon: { targetRange: 260, hitRadius: 5, shotTurn: 10, orbitR: WO.radius + 8, flatten: 1,
     lift: WO.lift, slotAngle: -0.7, wander: 7, wanderSpeed: 1.3, follow: 6, retry: 0.15 },
   // Замедление (orbit slow) задаётся статусом chill; боссы к нему иммунны.
+  // Гримуар (Hex Volley): first — первый залп после взятия; targetRange — дальность цели от книги; seekRange — поиск новой
+  // цели, если своя умерла (не чаще retarget с); armDelay — снаряды первые столько с летят прямо веером; spread — полуугол
+  // веера по умолчанию; turn — доворот рад/с по умолчанию. Книга: side px вбок от героя (за спиной, перелетает за
+  // swap 1/с при развороте), lift px над ногами (у плеча), качается на bob px с bobSpeed рад/с и наклоном tilt рад;
+  // follow — сила догоняния (1/с); при касте pulse с подпрыгивает на kick px и крупнее на grow.
+  grimoire: { first: 0.4, retry: 0.15, targetRange: 300, seekRange: 220, retarget: 0.1, hitRadius: 5, armDelay: 0.08,
+    spread: 0.55, turn: 7, side: 15, lift: WO.lift + 6, swap: 6, bob: 2.5, bobSpeed: 3, tilt: 0.12, follow: 10,
+    pulse: 0.25, kick: 3, grow: 0.15 },
   slow: {},  // боссы иммунны к замедлению (behaviors/status.js)
   // Молния: каждый прыжок — снаряд-картинка (fx 'bolt', render/zones.js), живёт visualLife с и гаснет. Рваная
   // ломаная: сегмент на segLen px, но не меньше minSegs и не больше maxSegs; изломы поперёк линии на
@@ -411,6 +422,18 @@ export const WEAPONS = {
       { damage: 29, cooldown: 0.8, amount: 2, speed: 280, duration: 1.3, pierce: 6, knockback: 30 },
     ],
   },
+  hex_volley: {
+    // Веспер: гримуар у плеча пускает залпы фиолетовых самонаводящихся снарядов, каждый в своего врага.
+    // Урон на снаряд ниже, чем у виспа, зато снарядов больше и они сами находят цели.
+    icon: 'icon_hex_volley', sprite: 'proj_hex_bolt', book: 'proj_grimoire', behavior: 'grimoire', dmgType: 'magic', targets: 'cleave', maxLevel: 5,
+    levels: [
+      { damage: 12, cooldown: 1.1, amount: 2, speed: 230, duration: 1.6, pierce: 0, knockback: 15 },
+      { damage: 14, cooldown: 1.05, amount: 3, speed: 240, duration: 1.6, pierce: 0, knockback: 15 },
+      { damage: 16, cooldown: 1.0, amount: 3, speed: 250, duration: 1.7, pierce: 1, knockback: 20 },
+      { damage: 18, cooldown: 0.95, amount: 4, speed: 260, duration: 1.8, pierce: 1, knockback: 20 },
+      { damage: 22, cooldown: 0.9, amount: 5, speed: 270, duration: 1.9, pierce: 2, knockback: 25 },
+    ],
+  },
   meteor: {
     // Долгое падение (delay) с кругом-предупреждением и большой урон по площади; огня нет.
     // Один большой удар, поэтому шанс поджога выше, чем у бомб.
@@ -548,6 +571,15 @@ export const WEAPONS = {
     evolved: true, tint: 0x80ffd0,
     levels: [
       { damage: 13, cooldown: 0.8, amount: 5, speed: 300, duration: 1.3, pierce: 6, knockback: 30 },
+    ],
+  },
+  // hex_volley + magic
+  witching_hour: {
+    // Книга раскрыта: залпы чаще, шире и из семи снарядов, каждый пробивает троих и круче доворачивает.
+    icon: 'icon_witching_hour', sprite: 'proj_hex_bolt', book: 'proj_grimoire', behavior: 'grimoire', dmgType: 'magic', targets: 'cleave', maxLevel: 1,
+    evolved: true,
+    levels: [
+      { damage: 24, cooldown: 0.65, amount: 7, speed: 300, duration: 2.0, pierce: 3, spread: 0.9, turn: 9, knockback: 30 },
     ],
   },
   // meteor + thorns

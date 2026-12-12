@@ -198,6 +198,8 @@ export const FX = {
     proj_meteor: { color: 0xff7a30, size: 60, alpha: 0.65 },  // свечение метеора (общая настройка свечения снарядов)
     proj_wisp: { color: 0x9ff0ff, size: 26, alpha: 0.45 },
     proj_wisp_shot: { color: 0x80e8ff, size: 20, alpha: 0.6 },
+    proj_grimoire: { color: 0x9b5cff, size: 30, alpha: 0.4 },
+    proj_hex_bolt: { color: 0x9b5cff, size: 18, alpha: 0.6 },
   },
   // Снаряд с лентой кадров (manifest frames по ширине PNG: огонёк виспа, метеор, мина, ледяной шар, луч) листает
   // их по кругу fps кадров в секунду по времени сима, фаза от uid (render/world.js).

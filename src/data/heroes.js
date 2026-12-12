@@ -29,13 +29,13 @@ export const HEROES = {
       pickup: 1, haste: 1, luck: 1, resistance: 0.10, regen: 0.25, xpGain: 1, dodge: 0, thorns: 0,
     },
   },
-  // Магесса: стартует с молнией (Storm Chain). Хрупче, зато сильнее магия и чаще критует.
+  // Веспер (ведьма, бывшая Магесса): стартует с Hex Volley — гримуар у плеча стреляет самонаводящимися снарядами. Хрупче, зато сильнее магия и чаще критует.
   mage: {
     sprite: 'mage',
     portrait: 'mage_portrait',
     menu: { art: 'mage_menu', side: 'left' },
     art: { full: 'mage_full', bust: 'mage_bust' },
-    startWeapon: 'wisp',
+    startWeapon: 'hex_volley',
     stats: {
       maxHp: 80, attack: 0.85, magic: 1.4, speed: 100, crit: 0.15, critDmg: 0, area: 1, duration: 1,
       pickup: 1, haste: 1, luck: 1, resistance: 0, regen: 0.25, xpGain: 1, dodge: 0, thorns: 0,

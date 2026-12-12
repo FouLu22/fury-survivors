@@ -13,6 +13,7 @@ import { slam } from './weapons/slam.js';
 import { impale } from './weapons/impale.js';
 import { iceOrb } from './weapons/ice_orb.js';
 import { slash } from './weapons/slash.js';
+import { grimoire } from './weapons/grimoire.js';
 
 import { chase } from './enemies/chase.js';
 import { dash } from './enemies/dash.js';
@@ -37,6 +38,7 @@ export const WEAPON_BEHAVIORS = {
   impale,
   ice_orb: iceOrb,
   slash,
+  grimoire,
 };
 
 export const ENEMY_BEHAVIORS = { chase, dash, ranged, swarm, phase, boss, drift };

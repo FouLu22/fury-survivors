@@ -134,6 +134,9 @@ export const SPRITES = Object.fromEntries([
   art('proj_poison_cloud', 128, 128, { density: HD, layer: 'ground', color: '#9be04a', shape: 'round' }),
   art('proj_beam', 28, 12, { density: HD, frames: null, color: '#ffe0ff' }),
   art('proj_wisp', 28, 28, { density: HD, frames: null, color: '#9ff0ff', shape: 'round' }),
+  // Hex Volley (Веспер): книга — PixelLab, уменьшена до 32×32; снаряд нарисован скриптом (фиолетовый #9b5cff, ядро #e6d6ff)
+  art('proj_grimoire', 32, 32, { density: HD, color: '#2a2233' }),
+  art('proj_hex_bolt', 24, 12, { density: HD, color: '#9b5cff' }),
   art('hourglass', 23, 36, { density: HD, color: '#f0c8a0' }), // часы Жницы в кольце таймера (assets/raw/hourglass_src.png)
   art('proj_wisp_shot', 20, 20, { density: HD, color: '#d0ffff', shape: 'round' }), // кривое пятно без обводки (tools/make-ragged-balls.mjs)
   // Метеор крупный: density 1 (1 px текстуры = 1 px мира), шар r 36 → диаметр 72 px мира при scale 1
@@ -157,6 +160,7 @@ export const SPRITES = Object.fromEntries([
   icon('icon_beam', '#ffe0ff'),
   icon('icon_wisp', '#9ff0ff'),
   icon('icon_meteor', '#e06030'),
+  icon('icon_hex_volley', '#9b5cff'),
   icon('icon_max_hp', '#b8433a'),
   icon('icon_attack', '#e0603a'),
   icon('icon_speed', '#86b85a'),
@@ -192,6 +196,7 @@ export const SPRITES = Object.fromEntries([
   icon('icon_prism_ray', '#c0a0e0'),
   icon('icon_spirit_choir', '#c0a0e0'),
   icon('icon_starfall', '#c0a0e0'),
+  icon('icon_witching_hour', '#c0a0e0'),
   // уникалки: сферы разных цветов (assets/raw/icons_uniques.png), в сумке и кодексе вместо буквы
   icon('icon_unique_bible', '#c8a850'),
   icon('icon_unique_glass_cannon', '#9cc4cc'),

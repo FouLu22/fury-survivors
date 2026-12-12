@@ -27,6 +27,8 @@ import {
 
 // Высота карточек выбора героя (верх — по верху столбика главного меню).
 const HERO_PICK_H = 150;
+// Арт героя в фокусе (ui/hero-art.js) справа от карточек: ноги у низа экрана, от заголовка до низа.
+const HERO_ART = { maxW: 200, maxH: 316, bottom: 354 };
 // Заголовок каждого подменю (ui/menu-layout.js screenTitle); логотип игры — только у корня.
 const TITLES = { difficulty: 'difficulty.title', hero: 'hero.title', coop: 'coop.title',
   settings: 'settings.title' };
@@ -141,6 +143,8 @@ export class MenuScene extends Phaser.Scene {
       addHeroPicker(this, this.nav, {
         x: cx, y: MENU_COLUMN.y - MENU_COLUMN.h / 2 + HERO_PICK_H / 2, h: HERO_PICK_H,
         maxWidth: 2 * MENU_ART.gap - 10, selected: this.hero(),
+        showcase: { x: Math.round((cx + MENU_ART.gap + GAME_WIDTH) / 2), y: HERO_ART.bottom,
+          maxW: HERO_ART.maxW, maxH: HERO_ART.maxH },
         onPick: (id) => { setSetting('hero', id); this.play(this.difficulty()); },
       });
       back('difficulty');

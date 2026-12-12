@@ -6,6 +6,8 @@
 //   sprite: 'heroine',           // ключ из assets/sprites/manifest.js: лента ходьбы (кадр 0 — стойка)
 //   portrait: 'heroine_portrait',
 //   menu: { art: 'heroine_menu', side: 'right' },  // необязательно: картинка у кнопок главного меню
+//   art: { full: 'mage_full', bust: 'mage_bust' }, // необязательно: плавный аниме-арт (ui/hero-art.js):
+//                                // full — во весь рост на выборе героя, bust — по пояс на уровне и в итогах
 //                                // side 'right' | 'left' (слева рисуется отражённой); несколько на одной
 //                                // стороне встают дальше от кнопок по порядку записей
 //   startWeapon: 'blade_arc',    // id из weapons.js
@@ -32,6 +34,7 @@ export const HEROES = {
     sprite: 'mage',
     portrait: 'mage_portrait',
     menu: { art: 'mage_menu', side: 'left' },
+    art: { full: 'mage_full', bust: 'mage_bust' },
     startWeapon: 'wisp',
     stats: {
       maxHp: 80, attack: 0.85, magic: 1.4, speed: 100, crit: 0.15, critDmg: 0, area: 1, duration: 1,

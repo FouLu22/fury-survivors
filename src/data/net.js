@@ -1,4 +1,7 @@
 // Сетевой кооп: сигналинг и соединение. Логики здесь нет (src/services/net.js).
+// Серверы (Firebase, STUN, TURN) задаются в src/config/online.js; по умолчанию кооп выключен.
+import { ONLINE } from '../config/online.js';
+
 export const ROOMS = {
   collection: 'rooms',        // Firestore: документ на лобби, id = код; поля offer / answer (SDP строкой)
   codeChars: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', // без 0/O, 1/I
@@ -17,10 +20,10 @@ export const ROOMS = {
 };
 
 export const RTC = {
-  iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }],
+  iceServers: ONLINE.stunServers,
   channel: 'fury',            // имя DataChannel; ordered + reliable, lockstep этого требует
   // TURN (посредник, когда напрямую нельзя: строгий NAT, CGNAT, закрытый UDP): адрес Cloudflare Worker
   // (tools/turn-worker.js), который отдаёт { iceServers } с временными учётными данными. '' — без TURN.
-  turnUrl: 'https://fury-turn.leinstay.workers.dev',
+  turnUrl: ONLINE.turnUrl,
   turnTimeoutMs: 3000,        // не ответил за столько — соединяемся без TURN
 };

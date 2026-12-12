@@ -1,6 +1,7 @@
 // Отправка v2 в прежнюю fury_runs: внешняя форма совместима с опубликованными правилами.
 import { TELEMETRY } from '../data/telemetry.js';
 import { loadFirestore } from './firebase.js';
+import { ONLINE_ENABLED } from '../config/online.js';
 import { versionTag } from '../core/lockstep.js';
 
 const bytes = (s) => new TextEncoder().encode(s).length;
@@ -67,6 +68,8 @@ const OUTBOX = 'fury.telemetry.outbox.v2';
 export function createTelemetrySender({ load = loadFirestore,
   storage = () => globalThis.localStorage,
   automated = () => !!globalThis.navigator?.webdriver,
+  // Онлайн выключен (src/config/online.js): ничего не копим в очереди и никуда не шлём.
+  enabled = () => ONLINE_ENABLED,
   timeoutMs = TELEMETRY.timeoutMs } = {}) {
   let pending = null;
   let active = null;
@@ -96,7 +99,7 @@ export function createTelemetrySender({ load = loadFirestore,
     }
   };
   const flush = () => {
-    if (automated()) return Promise.resolve(false);
+    if (!enabled() || automated()) return Promise.resolve(false);
     if (active) return active;
     active = (async () => {
       for (const entry of [...queue()]) {
@@ -117,7 +120,7 @@ export function createTelemetrySender({ load = loadFirestore,
     return active;
   };
   const send = async (run) => {
-    if (!run || automated()) return false;
+    if (!run || !enabled() || automated()) return false;
     try {
       const data = await encodeRun(run);
       const id = `${run.sessionId || globalThis.crypto.randomUUID()}-${run.local || 0}`;

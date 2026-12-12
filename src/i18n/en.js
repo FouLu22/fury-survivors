@@ -138,6 +138,7 @@ export const en = {
   'result.sent': 'Score sent!',
   'result.sent_rank': 'Score sent! Rank #{n}',
   'result.offline': 'Offline, not saved',
+  'result.local_only': 'Online leaderboard is off',
   'result.denied': 'Rejected by the server',
   'result.invalid': 'Name: 3-6 letters or digits',
   'result.cooldown': 'Wait a moment',

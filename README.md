@@ -24,6 +24,10 @@ Two more five-hour sessions added a second heroine, two-player online co-op, new
 * HUD with score, minimap and a per-weapon DPS meter.
 * Online leaderboards on Cloud Firestore, solo and co-op separately.
 
+## Online features are off by default
+
+Leaderboards, co-op, codex / stash / achievements backup and run telemetry need a Firebase project. None is configured, so the game runs fully offline: it makes no network requests beyond its own files, and the Co-op and Leaderboard menu entries are hidden. To turn them on with your own Firebase project (and optionally your own TURN relay for co-op), fill in `src/config/online.js`.
+
 ## Screenshots
 
 <p align="center"><img src=".github/assets/inventory.webp" width="100%" alt="Inventory with the packed bag, the stash and the hero stats panel"></p>
@@ -70,6 +74,7 @@ src/core/            simulation without Phaser
 src/behaviors/       weapon and enemy behaviours, registered by name
 src/render/, src/scenes/, src/ui/    the Phaser layer
 src/services/        leaderboard, online co-op, codex, stash and achievements sync (Firestore, WebRTC)
+src/config/online.js          your own Firebase / TURN settings for online features (off by default)
 assets/sprites/manifest.js    every sprite by key
 ```
 

@@ -120,7 +120,7 @@ async function loadFirestoreBackend(collection = MODES.solo.collection) {
 let ipPromise = null;
 
 /**
- * Публичный IP отправителя (ipify), '' если не удалось. Один запрос на сессию; неудача не кэшируется.
+ * Публичный IP отправителя (ONLINE.ipLookupUrl), '' если не удалось. Один запрос на сессию; неудача не кэшируется.
  * @param {{fetch: (Function|undefined), timeoutMs: (number|undefined)}=} o
  * @return {!Promise<string>}
  */

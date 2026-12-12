@@ -168,9 +168,9 @@ export const en = {
   'difficulty.abyss.short': 'Abyss',
 
   // Герои
-  'hero.heroine.name': 'Hero',
+  'hero.heroine.name': 'Kaia',
   'hero.mage.name': 'Vesper',
-  'hero.heroine.desc': 'A red-haired swordswoman who settles every argument at blade length. More health and resistance, weaker magic.',
+  'hero.heroine.desc': 'A mountain warden who throws her lance like a falling icicle. Solid health, hits harder and reaches wider, weaker magic.',
   'hero.mage.desc': 'A hat-brim witch who reads hexes from a book that floats at her side. Less health, stronger magic and a higher critical hit chance.',
   'hero.title': 'Choose class',
   'trait.maxHp': 'HP',

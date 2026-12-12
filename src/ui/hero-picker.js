@@ -12,6 +12,7 @@ import { addPanel, PANEL } from './panel.js';
 import { addIcon, iconKeyFor, displayName } from './icons.js';
 import { textStyle } from './style.js';
 import { spriteScale } from '../render/density.js';
+import { addHeroArt } from './hero-art.js';
 
 const SELECTED = PANEL.borderSelected;
 const PICKER_MAX_W = 600;  // ширина ряда карточек на экране 640
@@ -74,7 +75,8 @@ function gridFor(n, w, h) {
  * @param {?Object} nav FocusNav; null — только показ
  * @param {{x: number, y: number, w: (number|undefined), h: (number|undefined), gap: (number|undefined),
  *     selected: string, onPick: function(string), compact: (boolean|undefined), mark: (boolean|undefined),
- *     taken: (Array<string>|undefined), maxWidth: (number|undefined), gridWidth: (number|undefined)}} o
+ *     taken: (Array<string>|undefined), maxWidth: (number|undefined), gridWidth: (number|undefined),
+ *     showcase: ({x: number, y: number, maxW: number, maxH: number}|undefined)}} o
  *     x, y — центр области; w, h — карточка (h — высота всей области); maxWidth — ширина ряда карточек;
  *     gridWidth — ширина сетки, когда героев много (по умолчанию maxWidth);
  *     compact — без строки статов (лобби); mark — отмечать выбранного (лобби); без mark selected только
@@ -94,6 +96,16 @@ export function addHeroPicker(scene, nav, o) {
   const focus = {};
   const selected = o.selected;
   let info = null;
+  // арт героя в фокусе: контейнер создаётся сразу, чтобы попасть в objects и уйти вместе с выбором
+  const showcase = o.showcase ? { box: scene.add.container(0, 0), id: null } : null;
+  const showArt = (id) => {
+    if (!showcase || showcase.id === id) return;
+    showcase.id = id;
+    showcase.box.removeAll(true);
+    const s = o.showcase;
+    const img = addHeroArt(scene, id, 'full', { x: s.x, y: s.y, maxW: s.maxW, maxH: s.maxH, origin: [0.5, 1] });
+    if (img) showcase.box.add(img);
+  };
   // строка описания живёт в одном контейнере: при смене героя пересобирается, удаляется вместе с выбором
   const showInfo = (id) => {
     if (!info) return;
@@ -116,7 +128,7 @@ export function addHeroPicker(scene, nav, o) {
     const sel = o.mark && id === selected;
     p.setState(focused, sel);
     if (checks[id]) checks[id].setVisible(sel);
-    if (focused) showInfo(id);
+    if (focused) { showInfo(id); showArt(id); }
     else if (info && !Object.values(focus).some(Boolean)) showInfo(selected);
   };
   const addItem = (id, x, y, w, ih) => {
@@ -173,6 +185,7 @@ export function addHeroPicker(scene, nav, o) {
     info = { y: top0 + gh + TILE_GAP + INFO_H / 2, box: scene.add.container(0, 0) };
   }
   for (const id of ids) paint(id, false);
+  showArt(selected);
   const objects = scene.children.list.filter((c) => !before.has(c) && c.type !== 'Zone');
   return { objects, grid };
 }

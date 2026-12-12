@@ -13,9 +13,12 @@ import { validateNick, pairName } from '../core/nick.js';
 import { computeScore, submitScore, fetchTop10, rankOf } from '../services/leaderboard.js';
 import { readNick, writeNick } from '../services/nick-store.js';
 import { createTextInput } from './dom-input.js';
+import { addHeroArt } from './hero-art.js';
 
 const CONFETTI = [0xffd84a, 0xff7a3d, 0x4fc3ff, 0xff6fb0, 0x8cff6a, 0xffffff];
 const NICK_Y = 240;
+// Арт героя по пояс (ui/hero-art.js) справа от панели итогов: свой герой (в коопе — свой, не напарника).
+const BUST = 128;
 
 function addConfetti(scene) {
   for (let i = 0; i < 44; i++) {
@@ -41,6 +44,9 @@ export function buildResults(scene, sim,
   const mode = coop ? 'coop' : 'solo';
   scene.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.8).setOrigin(0, 0);
   addPanel(scene, cx, 175, 370, 336);
+  const mine = sim.players[sim.local] || sim.player;
+  addHeroArt(scene, mine.hero, 'bust', { x: Math.round((cx + 185 + GAME_WIDTH) / 2), y: 175, maxW: BUST, maxH: BUST,
+    fade: true });
   if (confetti) addConfetti(scene);
   overlayTitle(scene, t(titleKey), titleColor);
   const cursed = sim.difficulty && sim.difficulty !== DEFAULT_DIFFICULTY;

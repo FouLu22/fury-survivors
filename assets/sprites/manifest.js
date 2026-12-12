@@ -57,6 +57,12 @@ function art(key, w, h, { frames = 1, origin = [0.5, 0.5], size = [w, h], densit
 }
 const FEET = [0.5, 1];
 
+// Плавный арт (аниме-рисунок героя для меню): свой путь файла, один кадр, smooth.
+function smoothArt(key, file, w, h) {
+  const [k, spec] = art(key, w, h, { smooth: true });
+  return [k, { ...spec, file }];
+}
+
 // Персонаж (не босс): кадр CHAR×CHAR, число кадров по ширине ленты. Анимации PixelLab: стойка вставлена
 // переходом на стыке последний -> 1 (seam), иначе цикл дёргается.
 // Босс: кадр BOSS×BOSS, тень по ширине ног (shadow.width px мира, dx — сдвиг от центра кадра).
@@ -77,6 +83,9 @@ export const SPRITES = Object.fromEntries([
   chara('mage', '#6a5cff'),
   art('mage_menu', 164, 223, { density: HD, origin: FEET }),
   item('mage_portrait', 48, 48, '#6a5cff', 'rect'),
+  // Плавный аниме-арт героя для меню (ui/hero-art.js): не пиксели, уменьшается линейно
+  smoothArt('mage_full', 'assets/art/vesper_full.png', 1024, 1536),
+  smoothArt('mage_bust', 'assets/art/vesper_bust.png', 768, 768),
   // Героини в меню: стойка (кадр 0 утверждённой анимации 256) по границам фигуры, показ 1:1 на холсте.
   art('heroine_menu', 114, 209, { density: HD, origin: FEET }),
 

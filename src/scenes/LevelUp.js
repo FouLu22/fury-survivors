@@ -12,6 +12,7 @@ import { addCardPreview } from '../ui/card-preview.js';
 import { getCodex } from '../services/codex.js';
 import { isSeen } from '../core/codex.js';
 import { BUTTON, rowXs, overlayTitle } from '../ui/menu-layout.js';
+import { addHeroArt } from '../ui/hero-art.js';
 
 const CARD_W = 140;
 const CARD_H = 210;
@@ -28,6 +29,8 @@ const TAGS_Y = -34;
 const TAG_Y = -24;
 const DESC_Y = -8;
 const DESC_LINES = 5;
+// Арт по пояс (ui/hero-art.js) того, кто выбирает: правый нижний угол под карточками, справа от кнопок.
+const BUST = 104;
 
 function cardDesc(c) {
   if (c.kind === 'heal') return t('card.heal.desc');
@@ -120,6 +123,8 @@ export class LevelUpScene extends Phaser.Scene {
     const x0 = (GAME_WIDTH - total) / 2 + CARD_W / 2;
     const cy = CARD_Y;
     const pl = this.sim.players[this.sim.picker];
+    // до карточек: край арта уходит под нижнюю карточку, а не поверх
+    addHeroArt(this, pl.hero, 'bust', { x: GAME_WIDTH, y: GAME_HEIGHT, maxW: BUST, maxH: BUST, origin: [1, 1] });
 
     cards.forEach((c, i) => {
       const x = x0 + i * (CARD_W + CARD_GAP);

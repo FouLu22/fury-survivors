@@ -169,9 +169,9 @@ export const en = {
 
   // Герои
   'hero.heroine.name': 'Hero',
-  'hero.mage.name': 'Mage',
+  'hero.mage.name': 'Vesper',
   'hero.heroine.desc': 'A red-haired swordswoman who settles every argument at blade length. More health and resistance, weaker magic.',
-  'hero.mage.desc': 'An astrologer who commands wisps. Less health, stronger magic and a higher critical hit chance.',
+  'hero.mage.desc': 'A hat-brim witch who reads hexes from a book that floats at her side. Less health, stronger magic and a higher critical hit chance.',
   'hero.title': 'Choose class',
   'trait.maxHp': 'HP',
   'trait.attack': 'ATTACK',

@@ -19,14 +19,17 @@
 //     thorns — доля максимума HP врагов, которую снимают шипы
 // }
 export const HEROES = {
+  // Кайя, ледяная копейщица: стартует с копьём (Spear). Чуть меньше HP, чем у прежней мечницы, зато шире area
+  // и сильнее удар; магия слабее.
   heroine: {
     sprite: 'heroine',
     portrait: 'heroine_portrait',
     menu: { art: 'heroine_menu', side: 'right' },
-    startWeapon: 'blade_arc',
+    art: { full: 'heroine_full', bust: 'heroine_bust' },
+    startWeapon: 'spear',
     stats: {
-      maxHp: 120, attack: 1, magic: 0.85, speed: 100, crit: 0.05, critDmg: 0, area: 1, duration: 1,
-      pickup: 1, haste: 1, luck: 1, resistance: 0.10, regen: 0.25, xpGain: 1, dodge: 0, thorns: 0,
+      maxHp: 110, attack: 1.1, magic: 0.85, speed: 100, crit: 0.05, critDmg: 0, area: 1.1, duration: 1,
+      pickup: 1, haste: 1, luck: 1, resistance: 0.08, regen: 0.25, xpGain: 1, dodge: 0, thorns: 0,
     },
   },
   // Веспер (ведьма, бывшая Магесса): стартует с Hex Volley — гримуар у плеча стреляет самонаводящимися снарядами. Хрупче, зато сильнее магия и чаще критует.

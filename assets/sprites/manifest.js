@@ -124,6 +124,15 @@ export const SPRITES = Object.fromEntries([
   chara('bunnygirl', '#f0f0f0'),
   chara('harpy', '#a07850', 'flyer'),
   chara('lamia', '#2f7a4a', 'blob'),
+  // Элиты: свой облик поверх тех же кадров (PixelLab edit-images-v2: стойка по тексту, ходьба по образцу стойки)
+  chara('harpy_elite', '#5a6a80', 'flyer'),
+  chara('slime_elite', '#e0609a', 'blob'),
+  chara('catgirl_elite', '#2a2a2a'),
+  chara('ghost_elite', '#b8a8e8', 'flyer'),
+  chara('foxgirl_elite', '#4a2a6a'),
+  chara('succubus_elite', '#c0302a'),
+  chara('bunnygirl_elite', '#2a2a2a'),
+  chara('lamia_elite', '#d8a830', 'blob'),
 
 
   // Боссы и банши-жница овертайма (в листах death): кадр 256, ×1, ростом с босса.

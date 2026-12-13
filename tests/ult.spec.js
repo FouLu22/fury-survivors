@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 
 const SETTINGS_KEY = 'fury-survivors.settings.v2';
 const HEROES = { mage: 'Vesper', heroine: 'Kaia', knight: 'Odessa', dancer: 'Noor' };
-const LIVE = { mage: true };
+const LIVE = { mage: true, heroine: true, knight: true, dancer: true };
 const ULT_IDS = { mage: 'ult_mage', heroine: 'ult_heroine', knight: 'ult_knight', dancer: 'ult_dancer' };
 
 const state = (page) => page.evaluate(() => window.__game && window.__game.debug());

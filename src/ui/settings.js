@@ -2,6 +2,7 @@
 // на AUDIO.gain в sfx.js), shake, glow, heroGlow — вкл/выкл, остальное — варианты из OPTIONS.
 // glow — свечение снарядов (выкл: без шейдеров и с меньшим числом частиц, по умолчанию выкл на таче),
 // heroGlow — белое свечение вокруг своего героя (видно себя в толпе и в коопе).
+// clothingDamage — наряд героинь рвётся по мере потери HP (HEROES[id].damage), по умолчанию вкл.
 // detailStats — строки статов и иконки оружий на карточках уровня (как «advanced tooltips»), по умолчанию вкл.
 // v2: шкала сменилась, старые сохранения не переносим.
 import { HEROES, DEFAULT_HERO } from '../data/heroes.js';
@@ -9,7 +10,7 @@ import { DIFFICULTIES } from '../data/difficulty.js';
 
 const KEY = 'fury-survivors.settings.v2';
 const DEFAULTS = {
-  music: 1, sfx: 1, shake: true, glow: true, heroGlow: true, detailStats: true, minimap: 'full', dps: 'full',
+  music: 1, sfx: 1, shake: true, glow: true, heroGlow: true, detailStats: true, clothingDamage: true, minimap: 'full', dps: 'full',
   difficulty: 'normal',
   hero: DEFAULT_HERO,
 };

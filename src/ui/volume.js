@@ -47,6 +47,8 @@ export function addVolumeSliders(scene, nav, { x, y, w, gap = 30 }) {
   cycle('settings.shake', () => onOff(getSetting('shake')), () => setSetting('shake', !getSetting('shake')));
   cycle('settings.glow', () => onOff(getSetting('glow')), () => setSetting('glow', !getSetting('glow')));
   cycle('settings.hero_glow', () => onOff(getSetting('heroGlow')), () => setSetting('heroGlow', !getSetting('heroGlow')));
+  cycle('settings.clothing_damage', () => onOff(getSetting('clothingDamage')),
+      () => setSetting('clothingDamage', !getSetting('clothingDamage')));
   cycle('settings.detail_stats', () => onOff(getSetting('detailStats')),
       () => setSetting('detailStats', !getSetting('detailStats')));
   cycle('settings.minimap', () => t(`settings.mode.${getSetting('minimap')}`), () => cycleSetting('minimap'));

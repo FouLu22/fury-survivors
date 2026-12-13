@@ -21,6 +21,7 @@ export const en = {
   'settings.off': 'Off',
   'settings.glow': 'Projectile glow',
   'settings.hero_glow': 'Hero glow',
+  'settings.clothing_damage': 'Clothing damage',
   'settings.detail_stats': 'Detailed stats',
   'settings.minimap': 'Minimap',
   'settings.dps': 'DPS meter',

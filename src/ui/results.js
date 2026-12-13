@@ -15,6 +15,8 @@ import { readNick, writeNick } from '../services/nick-store.js';
 import { createTextInput } from './dom-input.js';
 import { ONLINE_ENABLED } from '../config/online.js';
 import { addHeroArt } from './hero-art.js';
+import { getSetting } from './settings.js';
+import { HEROES } from '../data/heroes.js';
 
 const CONFETTI = [0xffd84a, 0xff7a3d, 0x4fc3ff, 0xff6fb0, 0x8cff6a, 0xffffff];
 const NICK_Y = 240;
@@ -46,8 +48,15 @@ export function buildResults(scene, sim,
   scene.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.8).setOrigin(0, 0);
   addPanel(scene, cx, 175, 370, 336);
   const mine = sim.players[sim.local] || sim.player;
-  addHeroArt(scene, mine.hero, 'bust', { x: Math.round((cx + 185 + GAME_WIDTH) / 2), y: 175, maxW: BUST, maxH: BUST,
-    fade: true });
+  const artX = Math.round((cx + 185 + GAME_WIDTH) / 2);
+  // Поражение с настройкой clothingDamage: вместо арта по пояс — пиксельная героиня в лохмотьях (стадия 0 HP),
+  // кадр стойки ×1 в px мира (ровно ×2 на холсте, без мыла).
+  const torn = !victory && !lost && getSetting('clothingDamage') && HEROES[mine.hero]?.damage?.[2];
+  if (torn && scene.textures.exists(torn)) {
+    scene.add.image(artX, 175 + BUST / 2, torn, 0).setOrigin(0.5, 1);
+  } else {
+    addHeroArt(scene, mine.hero, 'bust', { x: artX, y: 175, maxW: BUST, maxH: BUST, fade: true });
+  }
   if (confetti) addConfetti(scene);
   overlayTitle(scene, t(titleKey), titleColor);
   const cursed = sim.difficulty && sim.difficulty !== DEFAULT_DIFFICULTY;

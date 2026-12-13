@@ -14,6 +14,7 @@
 //                                // (лёгкий ≤66% HP, тяжёлый ≤33%, лохмотья при 0 HP); настройка clothingDamage
 //   cloth: [0xffffff, ...],      // цвета клочков ткани при смене стадии (render/fx.js clothBurst)
 //   startWeapon: 'blade_arc',    // id из weapons.js
+//   tints: { blade_arc: 0xff7a2e }, // необязательно: цвет оружия у этого героя (tint снарядов и слэшей, core/sim.js)
 //   stats: { maxHp, attack, magic, speed, crit, critDmg, area, duration, pickup, haste, luck, resistance, regen,
 //            xpGain, dodge, thorns },
 //     все статы из src/data/stats.js. maxHp — единицы HP; attack/magic — множители урона оружия своего типа;
@@ -49,6 +50,38 @@ export const HEROES = {
     stats: {
       maxHp: 80, attack: 0.85, magic: 1.4, speed: 100, crit: 0.15, critDmg: 0, area: 1, duration: 1,
       pickup: 1, haste: 1, luck: 1, resistance: 0, regen: 0.25, xpGain: 1, dodge: 0, thorns: 0,
+    },
+  },
+  // Одесса, рыцарь-наёмница с огненным двуручником: стартует с Blade Arc в цвете углей. Статы прежней мечницы:
+  // больше всех HP и сопротивление, магия слабее.
+  knight: {
+    sprite: 'knight',
+    portrait: 'knight_portrait',
+    menu: { art: 'knight_menu', side: 'left' },
+    art: { full: 'knight_full', bust: 'knight_bust' },
+    damage: ['knight_d1', 'knight_d2', 'knight_d3'],
+    cloth: [0x6b1e24, 0x9a2e32, 0x5a606c, 0xb8873b],
+    startWeapon: 'blade_arc',
+    tints: { blade_arc: 0xff7a2e },
+    stats: {
+      maxHp: 120, attack: 1, magic: 0.85, speed: 100, crit: 0.05, critDmg: 0, area: 1, duration: 1,
+      pickup: 1, haste: 1, luck: 1, resistance: 0.10, regen: 0.25, xpGain: 1, dodge: 0, thorns: 0,
+    },
+  },
+  // Нур, танцовщица с клинками: стартует с Throwing Daggers в золоте. Быстрая и скользкая (уклонение, крит),
+  // но меньше всех HP.
+  dancer: {
+    sprite: 'dancer',
+    portrait: 'dancer_portrait',
+    menu: { art: 'dancer_menu', side: 'right' },
+    art: { full: 'dancer_full', bust: 'dancer_bust' },
+    damage: ['dancer_d1', 'dancer_d2', 'dancer_d3'],
+    cloth: [0x12505a, 0x2fa6a0, 0x6fd0c4, 0xf2c14e],
+    startWeapon: 'throwing_daggers',
+    tints: { throwing_daggers: 0xffc93c },
+    stats: {
+      maxHp: 70, attack: 1.05, magic: 0.9, speed: 115, crit: 0.12, critDmg: 0, area: 1, duration: 1,
+      pickup: 1, haste: 1, luck: 1, resistance: 0, regen: 0.25, xpGain: 1, dodge: 0.08, thorns: 0,
     },
   },
 };

@@ -36,7 +36,7 @@ export const enAchievements = {
   'ach.three_crowns.desc': 'Defeat {n} bosses in one run.',
   'ach.reaper_slayer.name': 'Reaper Slayer',
   'ach.reaper_slayer.desc': 'Defeat the Reaper.',
-  'ach.both_heroines.name': 'Both Heroines',
+  'ach.both_heroines.name': 'Every Heroine',
   'ach.both_heroines.desc': 'Win a run with every heroine.',
 
   'ach.hunger.name': 'Hunger',

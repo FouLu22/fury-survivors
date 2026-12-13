@@ -1771,7 +1771,9 @@ class Sim {
     for (let i = 0; i < ws.length; i++) {
       const w = ws[i];
       if (w.def) continue;
-      w.def = WEAPONS[w.id];
+      // цвет оружия героя (HEROES[id].tints): копия записи с другим tint, у остальных героев оружие прежнее
+      const tint = pl.heroDef.tints && pl.heroDef.tints[w.id];
+      w.def = tint ? { ...WEAPONS[w.id], tint } : WEAPONS[w.id];
       w.beh = WEAPON_BEHAVIORS[w.def.behavior];
       w.owner = pl;
       w.params = {};

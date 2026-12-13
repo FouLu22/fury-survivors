@@ -103,7 +103,7 @@ export const SPRITES = Object.fromEntries([
   chara('knight_d2', '#6b1e24'),
   chara('knight_d3', '#6b1e24'),
   item('knight_portrait', 48, 48, '#6b1e24', 'rect'),
-  art('knight_menu', 214, 244, { density: HD, origin: FEET }),
+  art('knight_menu', 166, 236, { density: HD, origin: FEET }),
   smoothArt('knight_full', 'assets/art/odessa_full.png', 1024, 1536),
   smoothArt('knight_bust', 'assets/art/odessa_bust.png', 768, 768),
   chara('dancer', '#12505a'),

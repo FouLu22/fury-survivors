@@ -485,7 +485,7 @@ class Sim {
     }
     e.uid = ++this.uid;
     e.type = type;
-    e.sprite = def.sprite;
+    e.sprite = (ed && ed.sprite) || def.sprite;
     e.x = x; e.y = y;
     e.maxHp = def.hp * hpScale * (ed ? ed.hpMul : 1);
     e.hp = e.maxHp;

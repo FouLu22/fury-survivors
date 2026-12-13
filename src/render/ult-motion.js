@@ -32,8 +32,6 @@ uniform float uBlink;      // 0 открыт .. 1 закрыт
 uniform vec3 uGlow;        // x, y px, сила
 uniform float uGlowR;
 uniform vec3 uGlowColor;
-uniform vec3 uJigL;        // грудь, левая по экрану сторона: сдвиг x, y px (+ вправо, вниз), растяжение по y (доля)
-uniform vec3 uJigR;        // правая сторона
 varying vec2 outTexCoord;
 
 vec2 rot(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }
@@ -49,12 +47,6 @@ void main() {
   q += (hq - p) * ma.b;
   // дыхание: грудь растёт от центра и поднимается
   q -= ma.g * (vec2((p.x - uChest.x) * uBreath.y * 0.5, (p.y - uChest.y) * uBreath.y) - vec2(0.0, uBreath.x));
-  // подпрыгивание: грудь смещается и чуть растягивается по вертикали, края карты гасят сдвиг плавно
-  // каждая сторона на своей пружине, между ними плавный переход; ткань на груди едет и тянется вместе с ней
-  vec3 jig = mix(uJigL, uJigR, smoothstep(uChest.x - 30.0, uChest.x + 30.0, p.x));
-  float jw = ma.g * ma.g;
-  q -= jw * vec2(jig.x, jig.y + (p.y - uChest.y) * jig.z);
-  q.x -= jw * (p.x - uChest.x) * -jig.z * 0.5;   // растянулась по вертикали — чуть уже, сжалась — чуть шире
   // рука: растёт от плеча (тянется к камере)
   q -= mb.r * (p - uShoulder) * uArm;
   // книга
@@ -147,7 +139,6 @@ function ensureShaders(scene) {
       uShoulder: U('2f', { x: 0, y: 0 }), uArm: U('1f', 0), uFloat: U('1f', 0), uCam: U('2f', { x: 0, y: 0 }),
       uEye: U('4f', { x: 0, y: 0, z: 1, w: 1 }), uBlink: U('1f', 0),
       uGlow: U('3f', { x: 0, y: 0, z: 0 }), uGlowR: U('1f', 40), uGlowColor: U('3f', { x: 1, y: 1, z: 1 }),
-      uJigL: U('3f', { x: 0, y: 0, z: 0 }), uJigR: U('3f', { x: 0, y: 0, z: 0 }),
     }));
   }
   if (!cache.exists('ultEyes')) {
@@ -174,36 +165,6 @@ function set(shader, name, v) {
 const smooth = (x) => { const k = Math.max(0, Math.min(1, x)); return k * k * (3 - 2 * k); };
 const hex3 = (c) => ({ x: ((c >> 16) & 255) / 255, y: ((c >> 8) & 255) / 255, z: (c & 255) / 255 });
 
-// Физика груди: две двумерные пружины (левая и правая сторона) с затуханием. Тело движется — пружина отстаёт
-// по инерции, проскакивает и гаснет за 2–3 всё меньших колебания. Тело — реальное движение позы за кадр:
-// въезд и остановка, подъём на вдохе, рывок руки вперёд; вспышка — толчок отдачи. Стороны чуть различаются
-// частотой и силой, поэтому идут не в такт. Сдвиг ограничен, чтобы картинка не рвалась.
-const SPRING = { freq: 2.7, damp: 0.17, spread: 0.09, maxPx: 16 };
-
-class ChestSpring {
-  constructor(sign) {
-    this.sign = sign;                  // -1 левая, +1 правая
-    this.w = Math.PI * 2 * SPRING.freq * (1 + sign * SPRING.spread);
-    this.x = 0; this.y = 0; this.vx = 0; this.vy = 0;
-  }
-
-  // ax, ay — ускорение тела, px/с²; шаги по 1/240 с, чтобы жёсткая пружина не разошлась
-  step(dt, ax, ay) {
-    const w = this.w;
-    const c = 2 * SPRING.damp * w;
-    const k = 1 + this.sign * 0.06;    // стороны немного разной «массы»
-    for (let t = 0; t < dt - 1e-6; t += 1 / 240) {
-      const h = Math.min(1 / 240, dt - t);
-      this.vx += (-w * w * this.x - c * this.vx - ax * k * 0.6) * h;   // вбок пружина мягче
-      this.vy += (-w * w * this.y - c * this.vy - ay * k) * h;
-      this.x += this.vx * h;
-      this.y += this.vy * h;
-    }
-  }
-
-  kick(vx, vy) { this.vx += vx * (1 + this.sign * 0.08); this.vy += vy * (1 - this.sign * 0.08); }
-}
-
 // Шейдер-поза: texKey — уже уменьшенная текстура позы (w×h px холста), rigKey — карта весов, rig — data/ult-motion.js.
 // Возвращает объект с update(T, opts), который ставит униформы на момент T заставки.
 export function createPoseRig(scene, texKey, rigKey, rig, w, h, color) {
@@ -220,17 +181,11 @@ export function createPoseRig(scene, texKey, rigKey, rig, w, h, color) {
   set(sh, 'uEye', { x: rig.eye[0], y: rig.eye[1], z: rig.eye[2], w: rig.eye[3] });
   set(sh, 'uGlowR', rig.glow[2]);
   set(sh, 'uGlowColor', hex3(color));
-  const springs = [new ChestSpring(-1), new ChestSpring(1)];
-  let prev = null;          // положение тела в прошлых кадрах: для ускорения
-  let lastT = 0;
   return {
     shader: sh,
     // T — время заставки, с; enter — доля въезда 0..1; vel — скорость въезда (для инерции головы и волос);
     // charge — 0..1 к удару; alpha — прозрачность (кооп-баннер); cam — сдвиг камеры, px исходника
-    // body — где сейчас тело позы, px исходника (сдвиг позы на экране, пересчитанный в px картинки);
-    // recoil — толчок отдачи в этот кадр (вспышка), доля
-    update(T, { jiggle, enter = 1, charge = 0, alpha = 1, cam = { x: 0, y: 0 }, blink = 0, body = { x: 0, y: 0 },
-      recoil = 0 } = {}) {
+    update(T, { enter = 1, charge = 0, alpha = 1, cam = { x: 0, y: 0 }, blink = 0 } = {}) {
       const m = rig.motion;
       set(sh, 'uTime', T);
       set(sh, 'uAlpha', alpha);
@@ -245,44 +200,9 @@ export function createPoseRig(scene, texKey, rigKey, rig, w, h, color) {
       // вдох за ~1.1 с и выдох; к удару — глубокий вдох
       const br = 0.5 - 0.5 * Math.cos(T * Math.PI * 2 / m.breathPeriod);
       const deep = br + charge * 0.6;
-      const breathBody = deep * m.breathLift * 6;   // для пружины: грудь поднимается сильнее, чем сдвиг картинки
       set(sh, 'uBreath', { x: deep * m.breathLift, y: deep * m.breathSwell });
-      // рука тянется — плечо и грудь чуть уводит вперёд-вправо
-      const reach = m.reach * (0.3 + 0.7 * smooth((T - 0.25) / 0.5) + charge * 0.6);
-      // тело: сдвиг позы + подъём на вдохе + рывок руки
-      const bx = body.x + reach * 120;
-      const by = body.y - breathBody - reach * 30;
-      const dt = T - lastT;
-      lastT = T;
-      const jig = jiggle ?? m.jiggle;
-      if (dt > 0) {
-        let ax = 0;
-        let ay = 0;
-        if (prev && prev.length === 2) {
-          const [p1, p2] = prev;
-          ax = (bx - 2 * p1.x + p2.x) / (dt * p1.dt);
-          ay = (by - 2 * p1.y + p2.y) / (dt * p1.dt);
-          const lim = 40000;
-          ax = Math.max(-lim, Math.min(lim, ax));
-          ay = Math.max(-lim, Math.min(lim, ay));
-        }
-        for (const sp of springs) {
-          if (recoil) sp.kick(-recoil * 70 * jig, recoil * 190 * jig);
-          sp.step(dt, ax * jig, ay * jig);
-        }
-        prev = [{ x: bx, y: by, dt }, ...(prev || []).slice(0, 1)];
-      }
-      // мягкий предел: большие сдвиги сжимаются, а не обрезаются
-      const lim = SPRING.maxPx * Math.max(0.6, jig);
-      const out = (sp) => {
-        const x = lim * Math.tanh(sp.x / lim);
-        const y = lim * Math.tanh(sp.y / lim);
-        return { x, y, z: y * 0.004 };
-      };
-      set(sh, 'uJigL', out(springs[0]));
-      set(sh, 'uJigR', out(springs[1]));
       // рука вытягивается к удару
-      set(sh, 'uArm', reach);
+      set(sh, 'uArm', m.reach * (0.3 + 0.7 * smooth((T - 0.25) / 0.5) + charge * 0.6));
       set(sh, 'uFloat', Math.sin(T * 3.2) * m.float);
       set(sh, 'uCam', cam);
       set(sh, 'uBlink', blink);

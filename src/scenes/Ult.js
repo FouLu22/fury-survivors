@@ -5,6 +5,9 @@
 // Режимы: full — всё (ULT_CUTSCENE.full с), short — поза, полоса и название (ULT_CUTSCENE.short с),
 // banner — кооп: та же короткая версия без паузы игры и полупрозрачная, ввод не перехватывает.
 // Любая клавиша, клик или кнопка геймпада — сразу к финальной вспышке.
+// Живая поза (data/ult-motion.js, render/ult-motion.js): у героини с картой весов поза и глаза — шейдер: ветер
+// в волосах и ткани, дыхание, докачка головы после въезда, моргание, рука тянется к удару, свечение ладони
+// и искры от неё растут к вспышке, слои расходятся при наезде камеры. Без WebGL — статичная картинка.
 //
 // data: { hero, stage: 0..2, mode: 'full' | 'short' | 'banner', resume?: сцена, которую снять с паузы,
 //         onDone?: вызвать в момент вспышки (Game: ульта срабатывает), name?: ник в коопе }
@@ -14,6 +17,8 @@ import { ULTIMATES, ULT_CUTSCENE } from '../data/ultimates.js';
 import { readPad } from '../ui/focus.js';
 import { textStyle } from '../ui/style.js';
 import { playSfx } from '../audio/sfx.js';
+import { ULT_MOTION } from '../data/ult-motion.js';
+import { canAnimate, createPoseRig, createEyesRig, blinkAt } from '../render/ult-motion.js';
 
 const W = GAME_WIDTH;
 const H = GAME_HEIGHT;
@@ -102,21 +107,45 @@ export class UltScene extends Phaser.Scene {
     const stage = Math.max(0, Math.min(2, this.opts.stage | 0));
     const poseKey = def.art.pose[stage] && this.textures.exists(def.art.pose[stage]) ? def.art.pose[stage] :
         def.art.pose[0];
+    const rig = ULT_MOTION[this.opts.hero];
+    const rigKey = `ult_${this.opts.hero}_rig`;
+    this.live = !!(rig && canAnimate(this) && this.textures.exists(rigKey));
+    this.rig = this.live ? rig : null;
+    this.alpha = a;
     if (this.textures.exists(poseKey)) {
       const src = this.textures.get(poseKey).getSourceImage();
       const ph = POSE.h * RENDER_ZOOM;
       const pw = Math.round((src.width / src.height) * ph);
-      this.pose = this.add.image(W + POSE.from, POSE.top, sizedArt(this, poseKey, pw, ph, 0, 0.18))
-          .setOrigin(0.5, 0).setScale(1 / RENDER_ZOOM);
-      this.root.add(this.pose);
+      // растворение левого края и низа: у живой позы своё (гримуар упирается в левый край картинки)
+      const tex = sizedArt(this, poseKey, pw, ph, 0, this.live && rig.fade != null ? rig.fade : 0.18);
+      if (this.live) {
+        // шейдер рисует сразу в размер мира: масштаб 1, как у картинки с setScale(1 / RENDER_ZOOM)
+        this.poseRig = createPoseRig(this, tex, rigKey, rig, pw / RENDER_ZOOM, ph / RENDER_ZOOM, def.color);
+        this.pose = this.poseRig.shader.setOrigin(0.5, 0).setPosition(W + POSE.from, POSE.top);
+        this.poseW = pw / RENDER_ZOOM;
+        this.poseH = ph / RENDER_ZOOM;
+        this.sparks = this.add.graphics();
+        this.root.add([this.pose, this.sparks]);
+      } else {
+        this.pose = this.add.image(W + POSE.from, POSE.top, tex).setOrigin(0.5, 0).setScale(1 / RENDER_ZOOM);
+        this.root.add(this.pose);
+      }
     }
     if (this.full && this.textures.exists(def.art.eyes)) {
       const ew = EYES.w * RENDER_ZOOM;
       const eh = EYES.h * RENDER_ZOOM;
       this.eyesFrame = this.add.graphics();
-      this.eyes = this.add.image(-EYES.w, EYES.y, sizedArt(this, def.art.eyes, ew, eh, EYES.skew * RENDER_ZOOM))
-          .setOrigin(0, 0).setScale(1 / RENDER_ZOOM);
+      const tex = sizedArt(this, def.art.eyes, ew, eh, EYES.skew * RENDER_ZOOM);
+      if (this.live) {
+        const src = this.textures.get(def.art.eyes).getSourceImage();
+        this.eyesRig = createEyesRig(this, tex, rig.eyes, EYES.w, EYES.h, src.width, src.height);
+        this.eyes = this.eyesRig.shader.setOrigin(0, 0).setPosition(-EYES.w, EYES.y);
+      } else {
+        this.eyes = this.add.image(-EYES.w, EYES.y, tex).setOrigin(0, 0).setScale(1 / RENDER_ZOOM);
+      }
       this.root.add([this.eyesFrame, this.eyes]);
+      // живая поза — поверх крупного плана: поднятый над головой гримуар заходит на рамку глаз
+      if (this.poseRig) { this.root.bringToTop(this.pose); this.root.bringToTop(this.sparks); }
     }
 
     const name = t(`ult.${this.opts.hero}.name`);
@@ -189,6 +218,56 @@ export class UltScene extends Phaser.Scene {
       { x: off - 60, y: y0 + 162 }], true);
   }
 
+  // Живая поза: въезд с инерцией, наезд камеры к лицу, параллакс слоёв, искры от ладони к удару.
+  _animatePose(T, ease) {
+    const k = ease(T / IN);
+    const len = this.len;
+    // заряд: последние ~0.9 с перед вспышкой (короткая заставка — почти сразу)
+    const charge = Math.max(0, Math.min(1, (T - (len - 0.95)) / 0.8));
+    const push = 1 + 0.07 * (1 - Math.pow(1 - Math.min(1, T / len), 2));
+    const pose = this.pose;
+    const px = this.rig.poseX ?? POSE.x;
+    pose.x = W + POSE.from + (px - W - POSE.from) * k - T * 10;
+    pose.y = POSE.top - (push - 1) * 60;       // наезд к лицу, а не к ногам
+    pose.setScale(push);
+    // параллакс: на въезде передний план опережает, дальше камера плывёт влево и вверх
+    const cam = { x: (1 - k) * 46 - T * 7, y: -T * 3 };
+    const blink = this.full ? blinkAt(T, this.rig.blink) : 0;
+    this.poseRig.update(T, { enter: k, charge, alpha: this.alpha, cam, blink });
+    this._drawSparks(T, charge, push);
+  }
+
+  // Искры от ладони: сносит ветром влево-вверх, к удару их больше и они ярче. Точки детерминированы по индексу.
+  _drawSparks(T, charge, push) {
+    const g = this.sparks;
+    const rig = this.rig;
+    const def = this.def;
+    g.clear();
+    const sx = this.poseW * push / rig.size[0];
+    const sy = this.poseH * push / rig.size[1];
+    const hx = this.pose.x + (rig.glow[0] - rig.size[0] / 2) * sx;
+    const hy = this.pose.y + rig.glow[1] * sy;
+    const N = 34;
+    const life = 0.9;
+    for (let i = 0; i < N; i++) {
+      const r1 = ((i * 9301 + 49297) % 233280) / 233280;
+      const r2 = ((i * 4271 + 1013) % 7919) / 7919;
+      const born = (i / N) * 2.4 - 0.4 + r1 * 0.2;
+      const age = (T - born) / life;
+      if (age <= 0 || age >= 1) continue;
+      if (r2 > 0.35 + charge * 0.65) continue;
+      const ang = -2.2 + r2 * 1.6;
+      const dist = age * (30 + r1 * 50);
+      const x = hx + Math.cos(ang) * dist - age * age * 30 + Math.sin(T * 9 + i) * 3;
+      const y = hy + Math.sin(ang) * dist - age * 12;
+      const a = (1 - age) * (0.6 + charge * 0.4);
+      const s = (1.2 + r1 * 1.8) * (1 - age * 0.5);
+      g.fillStyle(r1 < 0.4 ? def.color : def.light, a);
+      // ромбик-искра
+      g.fillPoints([{ x, y: y - s * 1.8 }, { x: x + s, y }, { x, y: y + s * 1.8 }, { x: x - s, y }], true);
+    }
+  }
+
   skip() {
     if (this.ending || this.closed) return;
     playSfx(this, 'ui_move', { volume: 0.5 });
@@ -228,10 +307,17 @@ export class UltScene extends Phaser.Scene {
     // вспышка в начале
     if (!this.ending) this.flash.setAlpha(Math.max(0, 1 - T / FLASH_IN) * (this.banner ? 0.6 : 1));
 
-    if (this.pose) {
+    if (this.pose && this.poseRig) {
+      this._animatePose(T, ease);
+    } else if (this.pose) {
       const k = ease(T / IN);
       this.pose.x = W + POSE.from + (POSE.x - W - POSE.from) * k - T * 8;
       this.pose.setScale((1 + T * 0.025) / RENDER_ZOOM);
+    }
+    if (this.eyesRig) {
+      // крупный план медленно ползёт (камера), моргает вместе с позой
+      const blink = this.full ? blinkAt(T, this.rig.blink) : 0;
+      this.eyesRig.update(T, { alpha: this.alpha, blink, drift: { x: -T * 6, y: 0 } });
     }
     if (this.eyes) {
       const k = ease((T - 0.3) / 0.2);

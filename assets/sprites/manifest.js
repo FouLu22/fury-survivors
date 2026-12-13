@@ -59,6 +59,7 @@ const FEET = [0.5, 1];
 
 // Заставки ульт: id героя -> имя файлов в assets/art/ult/ .
 const ULT_ART = [['mage', 'vesper'], ['heroine', 'kaia'], ['knight', 'odessa'], ['dancer', 'noor']];
+const ULT_RIG = ULT_ART;
 
 // Плавный арт (аниме-рисунок героя для меню): свой путь файла, один кадр, smooth.
 function smoothArt(key, file, w, h) {
@@ -125,6 +126,8 @@ export const SPRITES = Object.fromEntries([
     smoothArt(`ult_${hero}_s2`, `assets/art/ult/${file}_s2.webp`, 560, 840),
     smoothArt(`ult_${hero}_eyes`, `assets/art/ult/${file}_eyes.webp`, 1200, 400),
   ]),
+  // Карты весов живой позы (data/ult-motion.js); у кого карты нет — статичная поза.
+  ...ULT_RIG.map(([hero, file]) => smoothArt(`ult_${hero}_rig`, `assets/art/ult/${file}_rig.png`, 224, 168)),
 
   // Враги
   chara('catgirl', '#d9a441'),

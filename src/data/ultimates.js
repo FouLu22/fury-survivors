@@ -35,7 +35,7 @@ export const ULT = {
 
 // Заставка (scenes/Ult.js): длительность полной и короткой, с. Настройка ultCutscene: full — полная при
 // первой ульте забега, дальше короткая; short — всегда короткая; off — только вспышка в мире.
-export const ULT_CUTSCENE = { full: 2.2, short: 0.9 };
+export const ULT_CUTSCENE = { full: 2.4, short: 0.9 };
 
 // По героям (id из data/heroes.js). Поля:
 //   id        id урона в статистике (DPS-метр, итоги, кодекс, телеметрия), строки weapon.<id>.name в i18n

@@ -127,7 +127,7 @@ export const SPRITES = Object.fromEntries([
     smoothArt(`ult_${hero}_eyes`, `assets/art/ult/${file}_eyes.webp`, 1200, 400),
   ]),
   // Карты весов живой позы (data/ult-motion.js): пока у Веспер; у кого карты нет — статичная поза.
-  ...ULT_RIG.map(([hero, file]) => smoothArt(`ult_${hero}_rig`, `assets/art/ult/${file}_rig.png`, 224, 168)),
+  ...ULT_RIG.map(([hero, file]) => smoothArt(`ult_${hero}_rig`, `assets/art/ult/${file}_rig.png`, 336, 168)),
 
   // Враги
   chara('catgirl', '#d9a441'),

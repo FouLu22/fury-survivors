@@ -6,8 +6,11 @@
 // banner — кооп: та же короткая версия без паузы игры и полупрозрачная, ввод не перехватывает.
 // Любая клавиша, клик или кнопка геймпада — сразу к финальной вспышке.
 // Живая поза (data/ult-motion.js, render/ult-motion.js): у героини с картой весов поза и глаза — шейдер: ветер
-// в волосах и ткани, дыхание, докачка головы после въезда, моргание, рука тянется к удару, свечение ладони
-// и искры от неё растут к вспышке, слои расходятся при наезде камеры. Без WebGL — статичная картинка.
+// хлещет волосы, плащ и юбку задирает, рваные края хлопают (стадии наряда), дыхание, грудь подпрыгивает
+// на приземлении, подмигивании и вспышке, бёдра покачиваются, голова докачивается после въезда, румянец
+// и полуприкрытые глаза, подмигивание на реплике, рука тянется к удару, свечение и искры растут к вспышке.
+// Камера полной заставки: панорама от сапог к глазам, наезд к лицу, рывок на подмигивании; слои расходятся
+// параллаксом. Крупный план глаз въезжает после панорамы. Без WebGL — статичная картинка, как раньше.
 //
 // data: { hero, stage: 0..2, mode: 'full' | 'short' | 'banner', resume?: сцена, которую снять с паузы,
 //         onDone?: вызвать в момент вспышки (Game: ульта срабатывает), name?: ник в коопе }
@@ -18,7 +21,7 @@ import { readPad } from '../ui/focus.js';
 import { textStyle } from '../ui/style.js';
 import { playSfx } from '../audio/sfx.js';
 import { ULT_MOTION } from '../data/ult-motion.js';
-import { canAnimate, createPoseRig, createEyesRig, blinkAt } from '../render/ult-motion.js';
+import { canAnimate, createPoseRig, createEyesRig, expression } from '../render/ult-motion.js';
 
 const W = GAME_WIDTH;
 const H = GAME_HEIGHT;
@@ -26,9 +29,11 @@ const FOCUS = { x: 440, y: 150 };   // центр линий скорости: �
 const POSE = { x: 488, h: 480, top: -10, from: 300 }; // правый край позы за экраном, левый растворяется
 const EYES = { x: 0, y: 34, w: 420, h: 96, skew: 34 };
 const IN = 0.24;                     // въезд позы, с
+const PAN = 0.95;                    // живая поза: панорама снизу вверх до этого момента, с
 const FLASH_IN = 0.16;
 const FLASH_OUT = 0.14;
 const LINES = 56;
+const smoothstep = (x) => { const k = Math.max(0, Math.min(1, x)); return k * k * (3 - 2 * k); };
 const hex = (c) => `#${c.toString(16).padStart(6, '0')}`;
 
 // Текстура: исходник, уменьшенный плавно до w×h px холста (как ui/hero-art.js), с косой рамкой (skew px холста).
@@ -119,7 +124,7 @@ export class UltScene extends Phaser.Scene {
       const tex = sizedArt(this, poseKey, pw, ph, 0, 0.18);
       if (this.live) {
         // шейдер рисует сразу в размер мира: масштаб 1, как у картинки с setScale(1 / RENDER_ZOOM)
-        this.poseRig = createPoseRig(this, tex, rigKey, rig, pw / RENDER_ZOOM, ph / RENDER_ZOOM, def.color);
+        this.poseRig = createPoseRig(this, tex, rigKey, rig, pw / RENDER_ZOOM, ph / RENDER_ZOOM, def.color, stage);
         this.pose = this.poseRig.shader.setOrigin(0.5, 0).setPosition(W + POSE.from, POSE.top);
         this.poseW = pw / RENDER_ZOOM;
         this.poseH = ph / RENDER_ZOOM;
@@ -215,21 +220,34 @@ export class UltScene extends Phaser.Scene {
       { x: off - 60, y: y0 + 162 }], true);
   }
 
-  // Живая поза: въезд с инерцией, наезд камеры к лицу, параллакс слоёв, искры от ладони к удару.
+  // Живая поза. Полная заставка: въезд, панорама от сапог к лицу (до PAN с), наезд к лицу до конца, рывок камеры
+  // на подмигивании. Короткая и баннер: въезд и наезд, без панорамы.
   _animatePose(T, ease) {
     const k = ease(T / IN);
     const len = this.len;
+    const rig = this.rig;
+    const e = rig.expression;
     // заряд: последние ~0.9 с перед вспышкой (короткая заставка — почти сразу)
     const charge = Math.max(0, Math.min(1, (T - (len - 0.95)) / 0.8));
-    const push = 1 + 0.07 * (1 - Math.pow(1 - Math.min(1, T / len), 2));
+    const pan = this.full ? smoothstep((T - 0.15) / (PAN - 0.15)) : 1;
+    const after = this.full ? Math.max(0, (T - PAN) / (len - PAN)) : Math.min(1, T / len);
+    const winkZoom = this.full ? 0.07 * Math.exp(-Math.pow((T - e.wink - 0.12) / 0.22, 2)) : 0;
+    const push = 1 + 0.12 * (1 - Math.pow(1 - after, 2)) + winkZoom;
     const pose = this.pose;
-    pose.x = W + POSE.from + (POSE.x - W - POSE.from) * k - T * 10;
-    pose.y = POSE.top - (push - 1) * 60;       // наезд к лицу, а не к ногам
+    // лицо (rig.face, px исходника) держим на месте, пока камера наезжает
+    const fx = (rig.face[0] / rig.size[0] - 0.5) * this.poseW;
+    const fy = (rig.face[1] / rig.size[1]) * this.poseH;
+    const low = H - this.poseH * 0.97;                 // сапоги у нижнего края экрана
+    const y0 = low + (POSE.top - low) * pan;
+    pose.x = W + POSE.from + (POSE.x - W - POSE.from) * k - T * 10 - fx * (push - 1);
+    pose.y = y0 - fy * (push - 1);
     pose.setScale(push);
-    // параллакс: на въезде передний план опережает, дальше камера плывёт влево и вверх
-    const cam = { x: (1 - k) * 46 - T * 7, y: -T * 3 };
-    const blink = this.full ? blinkAt(T, this.rig.blink) : 0;
-    this.poseRig.update(T, { enter: k, charge, alpha: this.alpha, cam, blink });
+    // параллакс: на въезде передний план опережает, на панораме ближние слои едут быстрее, дальше камера плывёт
+    const cam = { x: (1 - k) * 46 - T * 7, y: (1 - pan) * -30 - T * 3 };
+    this.face = expression(T, rig, this.full);
+    const kicks = [[IN * 0.9, 1], [len - FLASH_OUT - 0.05, 1.3]];
+    if (this.full) kicks.push([e.wink + 0.05, 0.6]);
+    this.poseRig.update(T, { enter: k, charge, alpha: this.alpha, cam, kicks, face: this.face });
     this._drawSparks(T, charge, push);
   }
 
@@ -311,12 +329,11 @@ export class UltScene extends Phaser.Scene {
       this.pose.setScale((1 + T * 0.025) / RENDER_ZOOM);
     }
     if (this.eyesRig) {
-      // крупный план медленно ползёт (камера), моргает вместе с позой
-      const blink = this.full ? blinkAt(T, this.rig.blink) : 0;
-      this.eyesRig.update(T, { alpha: this.alpha, blink, drift: { x: -T * 6, y: 0 } });
+      // крупный план медленно ползёт (камера), лицо то же, что на позе
+      this.eyesRig.update(T, { alpha: this.alpha, face: this.face, drift: { x: -T * 6, y: 0 } });
     }
     if (this.eyes) {
-      const k = ease((T - 0.3) / 0.2);
+      const k = ease((T - (this.live ? 0.85 : 0.3)) / 0.2);
       this.eyes.x = -EYES.w + (EYES.x + EYES.w) * k;
       const g = this.eyesFrame;
       g.clear();
@@ -331,7 +348,7 @@ export class UltScene extends Phaser.Scene {
     this.nameText.x = -W + (22 + W) * nk;
     this.nameSub.x = -W + (26 + W) * ease((T - (this.full ? 0.5 : 0.18)) / 0.22);
     if (this.quote) {
-      const q = Math.max(0, Math.min(1, (T - 0.62) / 0.12));
+      const q = Math.max(0, Math.min(1, (T - (this.live ? 1.1 : 0.62)) / 0.12));
       this.quote.setAlpha(q).setScale(1 + (1 - q) * 0.25);
     }
 

@@ -21,6 +21,7 @@ import {
 } from '../services/achievements.js';
 import { showAchievementToasts } from '../ui/toast.js';
 import { getInventory } from '../services/inventory.js';
+import { pendingStory } from '../services/story.js';
 
 const MAX_DT = SIM.maxFrameDt;
 const STEP = 1 / SIM.tickRate;
@@ -121,6 +122,9 @@ export class GameScene extends Phaser.Scene {
       touch: this.gameInput.touch, onPause: () => this.openPause(),
     });
     this.ended = false;
+    // Сюжетные сцены (data/story.js) только в своём соло-забеге: в коопе диалог одного держал бы обоих.
+    this.story = !co && !this.givenSim;
+    this.pendingStory = this.story ? pendingStory(this.sim.player.hero, 'intro') : null;
     const pad = readPad();
     this.padStart = !!(pad && pad.start);
 
@@ -223,6 +227,10 @@ export class GameScene extends Phaser.Scene {
     this.hud.onEvents(events);
     // босс убит: экран лута сразу остановит мир, поэтому ачивки (First Trophy) проверяются в этом же кадре
     if (events.some((ev) => ev.type === 'kill' && ev.boss)) this.achCheckAt = 0;
+    if (this.story && !this.pendingStory) {
+      const ev = events.find((e) => e.type === 'bossSpawn');
+      if (ev) this.pendingStory = pendingStory(this.sim.player.hero, `boss.${ev.boss}`);
+    }
     handleSimEvents(this, events);
     if (this.ls) return; // кооп: хитстоп остановил бы тики только у одного клиента
     const h = FX.hitstop;
@@ -342,6 +350,14 @@ export class GameScene extends Phaser.Scene {
     this.padStart = start;
     if (!this.scene.isActive('Game')) return;
 
+    // Сюжетная сцена (интро на старте, реплика при появлении босса): мир стоит, пока она открыта.
+    if (this.pendingStory && sim.state === 'running' && !this.ended) {
+      const id = this.pendingStory;
+      this.pendingStory = null;
+      this._open('Story', { id, resume: 'Game', onResume: () => this.act.hold() });
+      return;
+    }
+
     const input = this.gameInput.read();
     if (this.ls) this._stepCoop(delta / 1000, input);
     else this._stepSolo(dt, input);
@@ -378,9 +394,14 @@ export class GameScene extends Phaser.Scene {
       if (this.net) this.net.close();
       if (this.overlay) { this.scene.stop(this.overlay); this.overlay = null; }
       this.scene.pause('Game');
-      this.scene.launch(sim.state === 'victory' ? 'Victory' : 'GameOver', {
-        sim, coop: this.coop, lost: this.lost && !over, unlocked: this.unlocked,
-      });
+      const next = {
+        key: sim.state === 'victory' ? 'Victory' : 'GameOver',
+        data: { sim, coop: this.coop, lost: this.lost && !over, unlocked: this.unlocked },
+      };
+      // первая победа героиней: сцена победы перед итогами
+      const won = this.story && sim.state === 'victory' ? pendingStory(sim.player.hero, 'victory') : null;
+      if (won) this.scene.launch('Story', { id: won, next });
+      else this.scene.launch(next.key, next.data);
     }
   }
 }

@@ -178,7 +178,7 @@ export function installDebug(game) {
           waitT: gameScene.ls.waitT, silence: gameScene.ls.silence(gameScene.now()),
           pendingCommands: gameScene.ls.pendingCmds.length, overlay: gameScene.overlay,
         } : null,
-        overlays: ['LevelUp', 'Chest', 'Pause'].map((key) => {
+        overlays: ['LevelUp', 'Chest', 'Pause', 'Story'].map((key) => {
           const ui = game.scene.getScene(key);
           return { key, active: game.scene.isActive(key), paused: game.scene.isPaused(key),
             closed: ui?.closed ?? null, alpha: ui?.cameras?.main?.alpha ?? null,

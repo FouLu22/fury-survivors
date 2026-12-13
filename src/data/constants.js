@@ -7,8 +7,9 @@ export const GAME_HEIGHT = 360;
 export const RENDER_ZOOM = 2;
 
 // Звук: ползунок громкости 100% = gain (доля громкости файла; файлы сами по себе громкие), у музыки свой.
-// fadeIn / fadeOut: нарастание музыки в начале забега и затухание после смерти или победы, с.
-export const AUDIO = { gain: 0.05, musicGain: 0.1, fadeIn: 2, fadeOut: 2.5 };
+// fadeIn / fadeOut: нарастание музыки в начале забега и затухание после смерти или победы, crossfade — смена
+// трека (меню ↔ забег, забег ↔ босс), с.
+export const AUDIO = { gain: 0.05, musicGain: 0.1, fadeIn: 2, fadeOut: 2.5, crossfade: 1.5 };
 
 // Время в секундах, расстояния в пикселях игрового мира, скорость в px/с.
 export const SIM = {

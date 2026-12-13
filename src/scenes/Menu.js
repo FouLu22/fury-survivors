@@ -4,7 +4,7 @@ import { spriteScale } from '../render/density.js';
 import { FocusNav, addButton } from '../ui/focus.js';
 import { addVolumeSliders } from '../ui/volume.js';
 import { textStyle, COLORS, difficultyColor } from '../ui/style.js';
-import { stopMusic } from '../audio/sfx.js';
+import { playMusic, loadMusic } from '../audio/sfx.js';
 import { requestFullscreen } from '../ui/fullscreen.js';
 import { DIFFICULTIES, DEFAULT_DIFFICULTY } from '../data/difficulty.js';
 import { getCodex } from '../services/codex.js';
@@ -50,8 +50,9 @@ export class MenuScene extends Phaser.Scene {
     this.add.text(4, 3, t('menu.version', { v: versionTag() }),
         textStyle(8, '#bbbbbb', { stroke: '#000000', strokeThickness: 2 })).setOrigin(0, 0).setAlpha(0.8);
     this.show('main');
-    // В меню тишина: музыка играет только в забеге (выход из паузы в меню её обрывает).
-    stopMusic();
+    // Музыка меню (из забега — кроссфейдом); треки забега и босса догружаются фоном, пока игрок в меню.
+    playMusic(this, 'menu');
+    loadMusic(this);
   }
 
   update(time) {

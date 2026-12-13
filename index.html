@@ -15,6 +15,27 @@
 </head>
 <body>
   <div id="game"></div>
+  <!-- Если игра не стартовала (модуль не загрузился, ошибка до запуска Phaser), вместо чёрного экрана
+       через 10 с показываем текст ошибки, чтобы игрок мог прислать скриншот. -->
+  <script>
+    (function () {
+      var errs = [];
+      window.addEventListener('error', function (e) {
+        var t = e.target;
+        if (t && t !== window && (t.src || t.href)) errs.push('Failed to load: ' + (t.src || t.href));
+        else errs.push((e.message || 'Error') + (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : ''));
+      }, true);
+      window.addEventListener('unhandledrejection', function (e) { errs.push('Promise: ' + ((e.reason && e.reason.message) || e.reason)); });
+      setTimeout(function () {
+        if (document.querySelector('#game canvas')) return;
+        var el = document.createElement('pre');
+        el.style.cssText = 'position:fixed;inset:0;margin:0;padding:16px;color:#fff;background:#000;font:14px monospace;white-space:pre-wrap;z-index:20';
+        el.textContent = 'The game did not start.\nPlease send a screenshot of this screen.\n\n'
+          + navigator.userAgent + '\n\n' + (errs.length ? errs.join('\n') : 'No errors caught (game script never ran).');
+        document.body.appendChild(el);
+      }, 10000);
+    })();
+  </script>
   <script src="vendor/phaser.min.js"></script>
   <script type="module" src="src/main.js"></script>
   <!-- sw.js: каждый файл перепроверяется на сервере, после деплоя достаточно перезагрузить страницу -->

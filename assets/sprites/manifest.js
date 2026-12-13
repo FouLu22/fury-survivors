@@ -81,7 +81,7 @@ export const SPRITES = Object.fromEntries([
   chara('heroine', '#e0603a'),
   item('heroine_portrait', 48, 48, '#e0603a', 'rect'),
   chara('mage', '#6a5cff'),
-  art('mage_menu', 168, 252, { density: HD, origin: FEET }),
+  art('mage_menu', 190, 242, { density: HD, origin: FEET }),
   item('mage_portrait', 48, 48, '#6a5cff', 'rect'),
   // Плавный аниме-арт героя для меню (ui/hero-art.js): не пиксели, уменьшается линейно
   smoothArt('mage_full', 'assets/art/vesper_full.png', 1024, 1536),
@@ -89,7 +89,7 @@ export const SPRITES = Object.fromEntries([
   smoothArt('heroine_full', 'assets/art/kaia_full.png', 1024, 1536),
   smoothArt('heroine_bust', 'assets/art/kaia_bust.png', 768, 768),
   // Героини в меню: стойка (кадр 0 утверждённой анимации 256) по границам фигуры, показ 1:1 на холсте.
-  art('heroine_menu', 129, 194, { density: HD, origin: FEET }),
+  art('heroine_menu', 162, 250, { density: HD, origin: FEET }),
 
   // Враги
   chara('catgirl', '#d9a441'),

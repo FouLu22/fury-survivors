@@ -5,15 +5,17 @@ import { test, expect } from '@playwright/test';
 
 const SETTINGS_KEY = 'fury-survivors.settings.v2';
 const HEROES = { mage: 'Vesper', heroine: 'Kaia', knight: 'Odessa', dancer: 'Noor' };
+const LIVE = { mage: true };
 const ULT_IDS = { mage: 'ult_mage', heroine: 'ult_heroine', knight: 'ult_knight', dancer: 'ult_dancer' };
 
 const state = (page) => page.evaluate(() => window.__game && window.__game.debug());
 
-// Ult scene: open?, mode, whether the pose and eyes were drawn.
+// Ult scene: open?, mode, whether the pose and eyes were drawn, whether the pose is the animated shader.
 const ult = (page) => page.evaluate(() => {
   const g = window.__game.game;
   const s = g.scene.getScene('Ult');
-  return { open: g.scene.isActive('Ult') && !s.closed, mode: s.mode || null, pose: !!s.pose, eyes: !!s.eyes };
+  return { open: g.scene.isActive('Ult') && !s.closed, mode: s.mode || null, pose: !!s.pose, eyes: !!s.eyes,
+    live: !!s.poseRig };
 });
 
 async function boot(page, baseURL, hero, extra = {}) {
@@ -70,6 +72,8 @@ for (const [HERO, NAME] of Object.entries(HEROES)) {
     expect(u.mode).toBe('full');
     expect(u.pose, 'pose art drawn').toBe(true);
     expect(u.eyes, 'eye close-up drawn').toBe(true);
+    // heroines with a motion rig (data/ult-motion.js) get the animated pose under WebGL
+    expect(u.live, 'animated pose').toBe(HERO in LIVE);
     // the game waits under the cutscene
     expect(await page.evaluate(() => window.__game.game.scene.isPaused('Game'))).toBe(true);
     await page.waitForTimeout(400);

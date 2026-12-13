@@ -2,7 +2,7 @@
   "name": "fury-survivors",
   "version": "0.0.0",
   "private": true,
-  "description": "Phaser 3 survivors-like. Plain ES modules, no build step.",
+  "description": "Waifu Survivors: a Phaser 3 survivors-like. Plain ES modules, no build step.",
   "license": "MIT",
   "type": "module",
   "scripts": {

@@ -222,6 +222,9 @@ export const SPRITES = Object.fromEntries([
 
   // Фон меню: снят по родной сетке (tools/snap-image.mjs), рисуется в 2.5 раза крупнее: клетка = 5×5 px холста.
   art('menu_bg', 265, 150, { density: 0.4, origin: [0, 0] }),
+  // Логотип «Waifu Survivors» на главном меню: пиксель-арт, клетка = 3×3 px холста (density 2/3).
+  // Собран скриптом из шрифта Jersey 15 (обводка и тень в цвет контуров спрайтов), подменяет текст game.title.
+  art('title_logo', 129, 45, { density: 2 / 3 }),
 
   // Окружение. Трава процедурная: tools/make-grass.mjs.
   item('grass', 128, 128, '#2f5a2a', 'tile', 1, [0, 0]),

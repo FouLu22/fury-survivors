@@ -57,8 +57,8 @@ function art(key, w, h, { frames = 1, origin = [0.5, 0.5], size = [w, h], densit
 }
 const FEET = [0.5, 1];
 
-// Заставки ульт: id героя -> имя файлов в assets/art/ult/ (пока только героини, у которых арт готов).
-const ULT_ART = [['mage', 'vesper']];
+// Заставки ульт: id героя -> имя файлов в assets/art/ult/ .
+const ULT_ART = [['mage', 'vesper'], ['heroine', 'kaia'], ['knight', 'odessa'], ['dancer', 'noor']];
 
 // Плавный арт (аниме-рисунок героя для меню): свой путь файла, один кадр, smooth.
 function smoothArt(key, file, w, h) {

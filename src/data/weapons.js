@@ -302,17 +302,19 @@ export const WEAPONS = {
     // Одно копьё в ближайшего врага (amount 1 на всех уровнях): пробивает 1 + pierce врагов и пригвождает их
     // на pin с. Сильное за удар (между ножами и арбалетом), в отличие от луча: тот случайный, бьёт всех и слабо.
     // Отбрасывание малое: пригвождённый стоит на месте.
+    // Баланс (bloom early): L1–L2 урон выше (стартовое оружие Кайи, по одной цели слабее виспа), на L5 pierce 8
+    // вместо 10, чтобы раннее оружие к концу не обгоняло по толпе арбалет и топор.
     icon: 'icon_spear', sprite: 'proj_spear', behavior: 'impale', dmgType: 'attack', bloom: 'early', targets: 'single', maxLevel: 5,
     levels: [
-      { damage: 13, cooldown: 0.87, amount: 1, speed: 300, duration: 0.9, pierce: 4, pin: 0.6,
+      { damage: 15, cooldown: 0.87, amount: 1, speed: 300, duration: 0.9, pierce: 4, pin: 0.6,
         hitRadius: 6, knockback: 10 },
-      { damage: 17, cooldown: 0.84, amount: 1, speed: 310, duration: 0.95, pierce: 6, pin: 0.7,
+      { damage: 19, cooldown: 0.84, amount: 1, speed: 310, duration: 0.95, pierce: 6, pin: 0.7,
         hitRadius: 6, knockback: 10 },
       { damage: 24, cooldown: 0.78, amount: 1, speed: 320, duration: 1.0, pierce: 7, pin: 0.8,
         hitRadius: 7, knockback: 10 },
       { damage: 35, cooldown: 0.71, amount: 1, speed: 340, duration: 1.05, pierce: 8, pin: 0.9,
         hitRadius: 7, knockback: 15 },
-      { damage: 44, cooldown: 0.63, amount: 1, speed: 360, duration: 1.1, pierce: 10, pin: 1.0,
+      { damage: 44, cooldown: 0.63, amount: 1, speed: 360, duration: 1.1, pierce: 8, pin: 1.0,
         hitRadius: 8, knockback: 15 },
     ],
   },
@@ -425,13 +427,16 @@ export const WEAPONS = {
   hex_volley: {
     // Веспер: гримуар у плеча пускает залпы фиолетовых самонаводящихся снарядов, каждый в своего врага.
     // Урон на снаряд ниже, чем у виспа, зато снарядов больше и они сами находят цели.
+    // Баланс: оружие толпы (cleave), поэтому сила в пробитии, а не в числе снарядов. Без врагов вокруг все
+    // снаряды залпа летят в одну цель, и при amount 5 L5 било босса сильнее всех оружий, а толпу слабее медианы.
+    // Теперь по одной цели на уровне арбалета, по толпе около медианы; пробитие растёт каждый уровень.
     icon: 'icon_hex_volley', sprite: 'proj_hex_bolt', book: 'proj_grimoire', behavior: 'grimoire', dmgType: 'magic', targets: 'cleave', maxLevel: 5,
     levels: [
-      { damage: 12, cooldown: 1.1, amount: 2, speed: 230, duration: 1.6, pierce: 0, knockback: 15 },
-      { damage: 14, cooldown: 1.05, amount: 3, speed: 240, duration: 1.6, pierce: 0, knockback: 15 },
-      { damage: 16, cooldown: 1.0, amount: 3, speed: 250, duration: 1.7, pierce: 1, knockback: 20 },
-      { damage: 18, cooldown: 0.95, amount: 4, speed: 260, duration: 1.8, pierce: 1, knockback: 20 },
-      { damage: 22, cooldown: 0.9, amount: 5, speed: 270, duration: 1.9, pierce: 2, knockback: 25 },
+      { damage: 12, cooldown: 1.05, amount: 2, speed: 230, duration: 1.6, pierce: 1, knockback: 15 },
+      { damage: 13, cooldown: 1.0, amount: 3, speed: 240, duration: 1.6, pierce: 2, knockback: 15 },
+      { damage: 15, cooldown: 0.95, amount: 3, speed: 250, duration: 1.7, pierce: 3, knockback: 20 },
+      { damage: 16, cooldown: 0.9, amount: 4, speed: 260, duration: 1.8, pierce: 4, knockback: 20 },
+      { damage: 18, cooldown: 0.85, amount: 4, speed: 270, duration: 1.9, pierce: 6, knockback: 25 },
     ],
   },
   meteor: {
@@ -508,11 +513,12 @@ export const WEAPONS = {
   // spear + crit_dmg
   dragon_lance: {
     // Одно копьё, как у spear: пробивает больше, пригвождает дольше, воткнувшись взрывается (burst) и
-    // пригвождает всех вокруг.
+    // пригвождает всех вокруг. Урон 56 и burst 28 (было 64 и 34): по толпе было первым среди эволюций с запасом,
+    // теперь рядом с Death Spiral и Minefield.
     icon: 'icon_dragon_lance', sprite: 'proj_spear', behavior: 'impale', dmgType: 'attack', targets: 'single', maxLevel: 1, evolved: true, tint: 0xffb040,
     levels: [
-      { damage: 64, cooldown: 1.02, amount: 1, speed: 400, duration: 1.2, pierce: 9, pin: 1.4,
-        burst: 34, hitRadius: 10, knockback: 15 },
+      { damage: 56, cooldown: 1.02, amount: 1, speed: 400, duration: 1.2, pierce: 9, pin: 1.4,
+        burst: 28, hitRadius: 10, knockback: 15 },
     ],
   },
   // hammer + max_hp
@@ -575,11 +581,12 @@ export const WEAPONS = {
   },
   // hex_volley + magic
   witching_hour: {
-    // Книга раскрыта: залпы чаще, шире и из семи снарядов, каждый пробивает троих и круче доворачивает.
+    // Книга раскрыта: залпы шире и из шести снарядов, каждый пробивает девятерых, летит дольше и круче доворачивает.
+    // Баланс: было 7 × 24 раз в 0.65 с — по одной цели (босс) в 2 раза сильнее любой другой эволюции.
     icon: 'icon_witching_hour', sprite: 'proj_hex_bolt', book: 'proj_grimoire', behavior: 'grimoire', dmgType: 'magic', targets: 'cleave', maxLevel: 1,
     evolved: true,
     levels: [
-      { damage: 24, cooldown: 0.65, amount: 7, speed: 300, duration: 2.0, pierce: 3, spread: 0.9, turn: 9, knockback: 30 },
+      { damage: 13, cooldown: 0.8, amount: 6, speed: 300, duration: 2.2, pierce: 8, spread: 0.9, turn: 9, knockback: 30 },
     ],
   },
   // meteor + thorns

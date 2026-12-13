@@ -245,7 +245,7 @@ export const en = {
   'weapon.spirit_choir.name': 'Spirit Choir',
   'weapon.spirit_choir.desc': 'A host of wisps follows you and fires piercing shots on its own.',
   'weapon.witching_hour.name': 'Witching Hour',
-  'weapon.witching_hour.desc': 'The grimoire flies open and looses wide volleys of seven piercing hex bolts.',
+  'weapon.witching_hour.desc': 'The grimoire flies open and looses wide volleys of six piercing hex bolts.',
   'weapon.starfall.name': 'Starfall',
   'weapon.starfall.desc': 'Showers of meteors crash on nearby foes and may set them on fire.',
   'weapon.crimson_arc.name': 'Crimson Arc',

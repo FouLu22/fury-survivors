@@ -3,7 +3,8 @@ import { meleeArc } from './weapons/melee_arc.js';
 import { projectile } from './weapons/projectile.js';
 import { orbit } from './weapons/orbit.js';
 import { aura } from './weapons/aura.js';
-import { boomerang } from './weapons/boomerang.js';
+// Не boomerang.js: блокировщики рекламы (EasyPrivacy, uBlock) режут любой /boomerang.js, и игра не стартует.
+import { boomerang } from './weapons/boomerang_weapon.js';
 import { chain } from './weapons/chain.js';
 import { areaDrop } from './weapons/area_drop.js';
 import { beam } from './weapons/beam.js';

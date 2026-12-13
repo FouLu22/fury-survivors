@@ -236,7 +236,7 @@ export class UltScene extends Phaser.Scene {
     const body = { x: (pose.x - POSE.x) * px, y: (pose.y - POSE.top) * px };
     const recoil = T >= len - FLASH_OUT - 0.3 && !this.recoiled ? 1 : 0;
     if (recoil) this.recoiled = true;
-    const jiggle = this.opts.jiggle ?? undefined;   // проба силы (GIF-сравнение), иначе data/ult-motion.js
+    const jiggle = this.opts.jiggle;   // проба силы (GIF-сравнение); нет — из data/ult-motion.js
     this.poseRig.update(T, { jiggle, enter: k, charge, alpha: this.alpha, cam, blink, body, recoil });
     this._drawSparks(T, charge, push);
   }

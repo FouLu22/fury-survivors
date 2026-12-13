@@ -229,7 +229,7 @@ export function createPoseRig(scene, texKey, rigKey, rig, w, h, color) {
     // charge — 0..1 к удару; alpha — прозрачность (кооп-баннер); cam — сдвиг камеры, px исходника
     // body — где сейчас тело позы, px исходника (сдвиг позы на экране, пересчитанный в px картинки);
     // recoil — толчок отдачи в этот кадр (вспышка), доля
-    update(T, { jiggle = m.jiggle, enter = 1, charge = 0, alpha = 1, cam = { x: 0, y: 0 }, blink = 0, body = { x: 0, y: 0 },
+    update(T, { jiggle, enter = 1, charge = 0, alpha = 1, cam = { x: 0, y: 0 }, blink = 0, body = { x: 0, y: 0 },
       recoil = 0 } = {}) {
       const m = rig.motion;
       set(sh, 'uTime', T);
@@ -254,7 +254,7 @@ export function createPoseRig(scene, texKey, rigKey, rig, w, h, color) {
       const by = body.y - breathBody - reach * 30;
       const dt = T - lastT;
       lastT = T;
-      const jig = jiggle;
+      const jig = jiggle ?? m.jiggle;
       if (dt > 0) {
         let ax = 0;
         let ay = 0;

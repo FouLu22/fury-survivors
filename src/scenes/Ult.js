@@ -6,7 +6,7 @@
 // banner — кооп: та же короткая версия без паузы игры и полупрозрачная, ввод не перехватывает.
 // Любая клавиша, клик или кнопка геймпада — сразу к финальной вспышке.
 // Живая поза (data/ult-motion.js, render/ult-motion.js): у героини с картой весов поза и глаза — шейдер: ветер
-// в волосах и ткани, дыхание, грудь подпрыгивает (въезд, вспышка), докачка головы после въезда, моргание,
+// в волосах и ткани, дыхание, грудь на пружинах (инерция въезда, вдох, рука, отдача вспышки), докачка головы после въезда, моргание,
 // рука тянется к удару, свечение ладони и искры от неё растут к вспышке, слои расходятся при наезде камеры.
 // Без WebGL — статичная картинка.
 //
@@ -91,6 +91,7 @@ export class UltScene extends Phaser.Scene {
     this.len = this.full ? ULT_CUTSCENE.full : ULT_CUTSCENE.short;
     this.t = 0;
     this.ending = false;
+    this.recoiled = false;
     this.fired = false;
     this.closed = false;
   }
@@ -230,9 +231,13 @@ export class UltScene extends Phaser.Scene {
     // параллакс: на въезде передний план опережает, дальше камера плывёт влево и вверх
     const cam = { x: (1 - k) * 46 - T * 7, y: -T * 3 };
     const blink = this.full ? blinkAt(T, this.rig.blink) : 0;
-    // толчки подпрыгивания: приземление после въезда, наезд на середине, вспышка в конце
-    const kicks = [[IN * 0.85, 1], [len * 0.55, 0.45], [len - FLASH_OUT - 0.08, 1.2]];
-    this.poseRig.update(T, { enter: k, charge, alpha: this.alpha, cam, blink, kicks });
+    // тело для физики груди: сдвиг позы на экране в px картинки; отдача — за 0.3 с до вспышки (удар срывается)
+    const px = this.rig.size[0] / this.poseW;
+    const body = { x: (pose.x - POSE.x) * px, y: (pose.y - POSE.top) * px };
+    const recoil = T >= len - FLASH_OUT - 0.3 && !this.recoiled ? 1 : 0;
+    if (recoil) this.recoiled = true;
+    const jiggle = this.opts.jiggle ?? undefined;   // проба силы (GIF-сравнение), иначе data/ult-motion.js
+    this.poseRig.update(T, { jiggle, enter: k, charge, alpha: this.alpha, cam, blink, body, recoil });
     this._drawSparks(T, charge, push);
   }
 

@@ -8,7 +8,7 @@ Two more five-hour sessions added a second heroine, two-player online co-op, new
 
 ## Features
 
-* Two heroes. Hero fights with a blade (Blade Arc), Mage with chain lightning (Storm Chain). Each has their own strengths and weaknesses.
+* Four heroines. Kaia throws an ice lance (Spear), Vesper reads hexes from a floating grimoire (Hex Volley), Odessa cleaves with an ember greatsword (Blade Arc) and Noor throws fans of gold daggers (Throwing Daggers). Each has her own strengths and weaknesses.
 * One stage, 15 minutes in a forest with sandy roads, crossroads and roadside objects. Enemy waves follow a timeline, with special events (an enemy wall, a flock flyover, a ring that closes in, a horde around a chest), elites that drop skill chests, and a boss every five minutes. Kitsune Empress comes at 5:00, Harpy Queen at 10:00 and the final Dryad Queen at 15:00.
 * Overtime after the final boss. Endless waves that keep getting stronger, played for score, until the Reaper arrives at 20:00. Her touch kills, and only the Bible lets you hurt her while she stands in a holy circle.
 * Normal or Cursed difficulty (40% more enemies with 8% more HP), chosen before a run.
@@ -64,7 +64,7 @@ npx playwright install chromium   # once
 npm test
 ```
 
-`tests/smoke.spec.js` boots the game in headless Chromium, starts a solo run as Vesper through the menu, walks until the first level-up screen opens and fails on any page error, `console.error` or error the game records. Requests to anything other than the local server are blocked, so the test never reaches Firebase or the co-op relay.
+`tests/smoke.spec.js` boots the game in headless Chromium, starts a solo run through the menu as Vesper, Odessa and Noor in turn, walks until the first level-up screen opens and fails on any page error, `console.error` or error the game records. Requests to anything other than the local server are blocked, so the test never reaches Firebase or the co-op relay.
 
 ## Layout
 

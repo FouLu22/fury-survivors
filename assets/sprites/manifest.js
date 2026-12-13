@@ -97,6 +97,23 @@ export const SPRITES = Object.fromEntries([
   smoothArt('heroine_bust', 'assets/art/kaia_bust.png', 768, 768),
   // Героини в меню: стойка (кадр 0 утверждённой анимации 256) по границам фигуры, показ 1:1 на холсте.
   art('heroine_menu', 162, 250, { density: HD, origin: FEET }),
+  // Одесса (knight) и Нур (dancer): те же ленты, стадии наряда, стойка в меню, портрет и плавный арт
+  chara('knight', '#6b1e24'),
+  chara('knight_d1', '#6b1e24'),
+  chara('knight_d2', '#6b1e24'),
+  chara('knight_d3', '#6b1e24'),
+  item('knight_portrait', 48, 48, '#6b1e24', 'rect'),
+  art('knight_menu', 214, 244, { density: HD, origin: FEET }),
+  smoothArt('knight_full', 'assets/art/odessa_full.png', 1024, 1536),
+  smoothArt('knight_bust', 'assets/art/odessa_bust.png', 768, 768),
+  chara('dancer', '#12505a'),
+  chara('dancer_d1', '#12505a'),
+  chara('dancer_d2', '#12505a'),
+  chara('dancer_d3', '#12505a'),
+  item('dancer_portrait', 48, 48, '#12505a', 'rect'),
+  art('dancer_menu', 182, 230, { density: HD, origin: FEET }),
+  smoothArt('dancer_full', 'assets/art/noor_full.png', 1024, 1536),
+  smoothArt('dancer_bust', 'assets/art/noor_bust.png', 768, 768),
 
   // Враги
   chara('catgirl', '#d9a441'),

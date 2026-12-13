@@ -1,14 +1,15 @@
-// Smoke test: the game boots, a solo run starts as Vesper (hero id "mage") through the real menu,
-// and the run reaches its first level-up screen with no errors.
+// Smoke test: the game boots, a solo run starts through the real menu, and the run reaches its first level-up
+// screen with no errors. Runs once per hero in HEROES below (Vesper, and the new Odessa and Noor).
 //
 // Every request that leaves the local server is blocked (and listed in the report), so the test never
 // talks to Firebase, the TURN worker or anything else online, and still passes while those features are off.
 import { test, expect } from '@playwright/test';
 
-const HERO = 'mage'; // Vesper
+const HEROES = { mage: 'Vesper', knight: 'Odessa', dancer: 'Noor' };
 const SETTINGS_KEY = 'fury-survivors.settings.v2';
 
-test('boots, starts a run as Vesper and reaches level-up without errors', async ({ page, baseURL }) => {
+for (const [HERO, NAME] of Object.entries(HEROES)) {
+test(`boots, starts a run as ${NAME} and reaches level-up without errors`, async ({ page, baseURL }) => {
   const problems = [];
   const external = [];
   page.on('pageerror', (err) => problems.push(`pageerror: ${err.message}`));
@@ -22,7 +23,7 @@ test('boots, starts a run as Vesper and reaches level-up without errors', async 
     return route.abort('blockedbyclient');
   });
 
-  // Pick Vesper ahead of time so the hero picker opens focused on her card.
+  // Pick the hero ahead of time so the hero picker opens focused on her card.
   await page.addInitScript(([key, hero]) => {
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ hero }));
   }, [SETTINGS_KEY, HERO]);
@@ -32,7 +33,7 @@ test('boots, starts a run as Vesper and reaches level-up without errors', async 
   await page.goto('index.html');
   await expect.poll(async () => (await state())?.scene, { message: 'menu shows up', timeout: 30_000 }).toBe('Menu');
 
-  // Menu: Play -> difficulty (Normal is focused) -> hero (Vesper is focused); picking the hero starts the run.
+  // Menu: Play -> difficulty (Normal is focused) -> hero (the stored hero is focused); picking the hero starts the run.
   // Short pause between presses: each submenu is rebuilt on select.
   for (let i = 0; i < 3; i++) {
     await page.keyboard.press('Enter');
@@ -42,7 +43,7 @@ test('boots, starts a run as Vesper and reaches level-up without errors', async 
   await expect.poll(async () => (await state())?.state, { message: 'run is running', timeout: 15_000 }).toBe('running');
 
   const hero = await page.evaluate(() => window.__game.game.scene.getScene('Game').sim.player.hero);
-  expect(hero, 'run started as Vesper').toBe(HERO);
+  expect(hero, `run started as ${NAME}`).toBe(HERO);
 
   // Keep her alive and walk in circles to collect XP gems until the level-up screen opens.
   await page.evaluate(() => window.__game.god(true));
@@ -60,9 +61,10 @@ test('boots, starts a run as Vesper and reaches level-up without errors', async 
   }
   const s = await state();
   expect(reached, `level-up opened (level ${s.level}, kills ${s.kills}, time ${s.time})`).toBe(true);
-  expect(s.weapons.length, 'Vesper has her starting weapon').toBeGreaterThan(0);
+  expect(s.weapons.length, `${NAME} has her starting weapon`).toBeGreaterThan(0);
 
   if (external.length) console.log(`blocked ${external.length} external request(s):\n  ${[...new Set(external)].join('\n  ')}`);
   expect(s.errors, 'errors recorded by the game').toEqual([]);
   expect(problems, 'page errors and console errors').toEqual([]);
 });
+}

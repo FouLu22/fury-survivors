@@ -5,6 +5,7 @@ import { AUDIO } from '../data/constants.js';
 export const SFX_NAMES = [
   'hit', 'crit', 'kill', 'kill_elite', 'player_hurt', 'pickup_xp', 'pickup_food', 'levelup', 'chest',
   'ui_move', 'ui_select', 'ui_back', 'boss_spawn', 'gameover', 'victory', 'weapon_fire', 'cloth_tear',
+  'ult_cutin', 'ult_fire',
 ];
 
 const PER_SOUND_LIMIT = 4;   // одновременно одного звука

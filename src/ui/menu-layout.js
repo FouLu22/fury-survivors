@@ -62,7 +62,7 @@ export const PAGE_BOTTOM = BACK_POS.y - BUTTON.back.h / 2 - PAGE_GAP;
 export const PAGE_TAB_Y = 43;
 export const PAGE_TOP = PAGE_TAB_Y + BUTTON.tab.h / 2 + PAGE_GAP;
 // Первая строка столбика всех подменю (меню и Options паузы): один y. Самый длинный столбик (Options,
-// 9 строк по OPTIONS.step) от него заканчивается над Back.
+// 9 строк по OPTIONS.step, на таче 10 с Fullscreen) от него заканчивается над Back.
 export const SUBMENU_Y = 70;
 // Вуаль подменю поверх арта (menuVeil): доли тёмного и чёрного слоя.
 export const MENU_VEIL = { dark: 0.65, black: 0.45 };

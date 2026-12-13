@@ -21,6 +21,7 @@ import { InventoryScene } from './scenes/Inventory.js';
 import { AchievementsScene } from './scenes/Achievements.js';
 import { ToastScene } from './scenes/Toast.js';
 import { StoryScene } from './scenes/Story.js';
+import { UltScene } from './scenes/Ult.js';
 
 // Каждая сцена при старте получает камеру с origin (0, 0) и зумом RENDER_ZOOM: код сцен и UI работает
 // в координатах 640×360, а холст в RENDER_ZOOM раз крупнее. init вызывается при каждом старте сцены, когда камеры уже созданы.
@@ -52,7 +53,7 @@ const game = new Phaser.Game({
   scene: [
     BootScene, MenuScene, GameScene, LevelUpScene, PauseScene,
     GameOverScene, VictoryScene, ChestScene, LootScene, LeaderboardScene, LobbyScene, CodexScene,
-    InventoryScene, AchievementsScene, StoryScene, ToastScene,
+    InventoryScene, AchievementsScene, StoryScene, UltScene, ToastScene,
   ].map(zoomed),
 });
 

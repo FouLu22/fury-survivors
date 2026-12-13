@@ -57,6 +57,9 @@ function art(key, w, h, { frames = 1, origin = [0.5, 0.5], size = [w, h], densit
 }
 const FEET = [0.5, 1];
 
+// Заставки ульт: id героя -> имя файлов в assets/art/ult/ .
+const ULT_ART = [['mage', 'vesper'], ['heroine', 'kaia'], ['knight', 'odessa'], ['dancer', 'noor']];
+
 // Плавный арт (аниме-рисунок героя для меню): свой путь файла, один кадр, smooth.
 function smoothArt(key, file, w, h) {
   const [k, spec] = art(key, w, h, { smooth: true });
@@ -114,6 +117,14 @@ export const SPRITES = Object.fromEntries([
   art('dancer_menu', 182, 230, { density: HD, origin: FEET }),
   smoothArt('dancer_full', 'assets/art/noor_full.png', 1024, 1536),
   smoothArt('dancer_bust', 'assets/art/noor_bust.png', 768, 768),
+  // Заставки ульт (scenes/Ult.js, data/ultimates.js): поза по стадиям наряда 560×840 и крупный план глаз 1200×400,
+  // WebP с альфой. Героиня без файлов — заставка без позы или глаз (сцена проверяет textures.exists).
+  ...ULT_ART.flatMap(([hero, file]) => [
+    smoothArt(`ult_${hero}_s0`, `assets/art/ult/${file}_s0.webp`, 560, 840),
+    smoothArt(`ult_${hero}_s1`, `assets/art/ult/${file}_s1.webp`, 560, 840),
+    smoothArt(`ult_${hero}_s2`, `assets/art/ult/${file}_s2.webp`, 560, 840),
+    smoothArt(`ult_${hero}_eyes`, `assets/art/ult/${file}_eyes.webp`, 1200, 400),
+  ]),
 
   // Враги
   chara('catgirl', '#d9a441'),

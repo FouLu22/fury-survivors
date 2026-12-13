@@ -201,6 +201,8 @@ export function applyCommand(sim, who, cmd) {
     case 'finish':
       sim.finishOvertime();
       return true;
+    case 'ult':
+      return sim.fireUlt(who); // ульта: каждый за себя (src/core/ultimate.js)
     default:
       return false;
   }

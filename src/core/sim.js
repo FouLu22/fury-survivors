@@ -26,6 +26,7 @@ import {
   normalizeLoadout, loadoutUnique, loadoutExtra, applyUniqueRules, DICE_STATS, loadoutBonus,
 } from './loadout.js';
 import { initReaper, updateReaper, playerSpeed } from './reaper.js';
+import { initUlt, updateUlts, fireUlt, ultOnKill, ultOnHurt, ultSpeedMul } from './ultimate.js';
 
 const STAGES = { forest };
 const EMPTY = {};
@@ -222,6 +223,7 @@ class Sim {
       // 'loot', src/ui/loot.js), что не решено — после забега
       loot: [],
     };
+    initUlt(pl); // ульта: шкала, идущий удар, неуязвимость (src/core/ultimate.js)
     if (uq && uq.passiveSlotsAdd) pl.slots.passives += uq.passiveSlotsAdd;
     if (uq && uq.noNewWeapons) pl.slots.weapons = pl.weapons.length;
     return pl;
@@ -331,6 +333,7 @@ class Sim {
     this._separate();
     if (this.coop) this._updateCoffins(dt); // после сетки: индексы врагов прошлого шага устарели
     this._updateWeapons(dt);
+    updateUlts(this, dt);
     this._updateProjectiles(dt);
     updateDots(this);
     this._updateTelegraphs(dt);
@@ -723,7 +726,7 @@ class Sim {
   // Скорость героя сейчас: статы, минус часы Жницы (core/reaper.js), замедление от удара (сложность hitSlow).
   // Ей же предсказывает движение рендер (scenes/Game.js).
   moveSpeed(pl) {
-    const sp = playerSpeed(this, pl);
+    const sp = playerSpeed(this, pl) * ultSpeedMul(pl);
     const hs = this.diff.hitSlow;
     return hs && this.time < pl.hitSlowEnd ? sp * hs.mul : sp;
   }
@@ -803,6 +806,7 @@ class Sim {
       sprite: e.sprite, size: e.size, by: e.lastBy || 0, // by — игрок, чей удар добил (кодекс)
       weapon: e.lastWid || '', // чем добил (телеметрия)
     });
+    ultOnKill(this, e);
     if (e.xp > 0) this.dropPickup(xpTierFor(e.xp), e.x, e.y, e.xp);
     if (e.boss) {
       this._bossLoot(e);
@@ -907,7 +911,7 @@ class Sim {
   // src — кто ударил (id врага или босса; для кодекса). dodgeable — удар можно избежать статом dodge
   // (контакт и снаряды; удары по площади с предупреждением, slam, — нет).
   hurtPlayer(raw, pl = this.player, src = '', dodgeable = true) {
-    if (pl.dead || pl.iframes > 0 || this.state !== 'running') return;
+    if (pl.dead || pl.iframes > 0 || pl.ultGuard > 0 || this.state !== 'running') return;
     // шанс увернуться: rng тянется только при dodge > 0 (без стата ход сима тот же)
     if (dodgeable && pl.stats.dodge > 0 && this.rng.next() < pl.stats.dodge) {
       pl.iframes = PLAYER.iframes; // одна увёртка гасит и остальных врагов в касании этого кадра
@@ -923,6 +927,7 @@ class Sim {
     pl.hurtFlash = PLAYER.hurtFlash;
     if (this.diff.hitSlow) pl.hitSlowEnd = this.time + this.diff.hitSlow.time;
     this.events.push({ type: 'playerHurt', amount, player: pl.id, src });
+    ultOnHurt(this, pl, Math.min(amount, pl.hp + amount));
     if (pl.stats.thorns > 0) this._thorns(pl);
     if (pl.hp <= 0 && this._cheatDeath(pl)) return;
     if (pl.hp > 0) return;
@@ -988,6 +993,11 @@ class Sim {
 
   // Досрочно закончить забег победой: кнопка Finish в паузе в овертайме или End run на экране лута 3-го и
   // 4-го сундука (финальный босс убит, won).
+  /** Ульта игрока who (src/core/ultimate.js): true — пошла. */
+  fireUlt(who = 0) {
+    return fireUlt(this, who);
+  }
+
   finishOvertime() {
     if (this.overtime < 0 && !this.won) return;
     if (this.state !== 'running' && this.state !== 'loot') return;

@@ -22,5 +22,6 @@ had its leading silence trimmed. Nothing else was changed.
 |---|---|---|---|---|
 | `sfx/levelup.wav` | jingles_PIZZA02 from "85 Short music jingles" | Kenney (kenney.nl) | CC0 | https://opengameart.org/content/85-short-music-jingles |
 | `sfx/gameover.wav` | jingles_STEEL01 from "85 Short music jingles" | Kenney (kenney.nl) | CC0 | https://opengameart.org/content/85-short-music-jingles |
+| `sfx/ult_cutin.wav`, `sfx/ult_fire.wav` | Ultimate cut-in whoosh and impact, synthesized for this game | Waifu Survivors | MIT (same as the game) | in-house |
 | `sfx/cloth_tear.wav` | Fabric tear, synthesized for this game | Waifu Survivors | MIT (same as the game) | in-house |
 | `sfx/hit.wav`, `crit.wav`, `kill.wav`, `kill_elite.wav`, `player_hurt.wav`, `pickup_xp.wav`, `pickup_food.wav`, `chest.wav`, `ui_move.wav`, `ui_select.wav`, `ui_back.wav`, `boss_spawn.wav`, `victory.wav`, `weapon_fire.wav` | Synthesized with an in-house sfxr-style generator, no third-party samples | Waifu Survivors | MIT (same as the game) | in-house |

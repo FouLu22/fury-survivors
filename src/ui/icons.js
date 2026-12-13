@@ -3,6 +3,7 @@ import { t, hasKey } from '../i18n/index.js';
 import { textStyle } from './style.js';
 import { WEAPONS } from '../data/weapons.js';
 import { PASSIVES } from '../data/passives.js';
+import { ultById } from '../data/ultimates.js';
 import { RENDER_ZOOM } from '../data/constants.js';
 
 function colorFor(id) {
@@ -63,6 +64,7 @@ export function addIcon(scene, x, y, iconKey, size, kind, id) {
 // Ключ иконки из data; если записи нет, соглашение icon_<id>; уникалка — сфера icon_unique_<id>.
 export function iconKeyFor(kind, id) {
   if (kind === 'unique') return `icon_unique_${id}`;
+  if (kind === 'weapon' && ultById(id)) return ultById(id).icon; // ульта: иконка эволюции её оружия
   const def = kind === 'weapon' ? WEAPONS[id] : kind === 'passive' ? PASSIVES[id] : null;
   return (def && def.icon) || `icon_${id}`;
 }

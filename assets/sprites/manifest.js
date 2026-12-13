@@ -81,6 +81,13 @@ export const SPRITES = Object.fromEntries([
   chara('heroine', '#e0603a'),
   item('heroine_portrait', 48, 48, '#e0603a', 'rect'),
   chara('mage', '#6a5cff'),
+  // Порванный наряд по HP (HEROES[id].damage, настройка clothingDamage): лёгкий, тяжёлый, лохмотья при 0 HP.
+  chara('heroine_d1', '#e0603a'),
+  chara('heroine_d2', '#e0603a'),
+  chara('heroine_d3', '#e0603a'),
+  chara('mage_d1', '#6a5cff'),
+  chara('mage_d2', '#6a5cff'),
+  chara('mage_d3', '#6a5cff'),
   art('mage_menu', 190, 242, { density: HD, origin: FEET }),
   item('mage_portrait', 48, 48, '#6a5cff', 'rect'),
   // Плавный аниме-арт героя для меню (ui/hero-art.js): не пиксели, уменьшается линейно

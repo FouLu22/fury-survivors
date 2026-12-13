@@ -2,6 +2,7 @@
 import { SPRITES } from '../../assets/sprites/manifest.js';
 import { GAME_WIDTH, GAME_HEIGHT, FX, LOW_QUALITY, RENDER_ZOOM } from '../data/constants.js';
 import { ENEMIES } from '../data/enemies.js';
+import { HEROES } from '../data/heroes.js';
 import { animateCharacter, applyHitSquash } from './anim.js';
 import { Decor } from './decor.js';
 import { Roads } from './roads.js';
@@ -248,6 +249,34 @@ export class World {
   }
 
   // base: постоянная подкраска (цвет игрока в коопе), 0 — без неё
+  /**
+   * Лента героя по стадии порванного наряда (HEROES[hero].damage, настройка clothingDamage): 0 — целый,
+   * 1 — ≤ FX.clothDamage.light HP, 2 — ≤ heavy, 3 — 0 HP. Смена стадии (и в обе стороны при лечении) —
+   * белая вспышка и клочки ткани; первая отрисовка забега без эффекта.
+   */
+  _clothKey(pl, p, time) {
+    const def = HEROES[p.hero];
+    const stages = def && def.damage;
+    let stage = 0;
+    if (stages && getSetting('clothingDamage')) {
+      const r = p.maxHp > 0 ? p.hp / p.maxHp : 1;
+      const C = FX.clothDamage;
+      stage = p.hp <= 0 ? 3 : r <= C.heavy ? 2 : r <= C.light ? 1 : 0;
+    }
+    const key = stage ? stages[stage - 1] : pl.heroKey;
+    if (pl.clothStage !== undefined && pl.clothStage !== stage) {
+      pl.clothFlash = time + FX.clothDamage.flash;
+      if (this.scene.fx && def.cloth) this.scene.fx.clothBurst(p.x, p.y - 14, def.cloth);
+    }
+    pl.clothStage = stage;
+    if (pl.spriteKey !== key && this.scene.textures.exists(key)) {
+      pl.setTexture(key, 0);
+      pl.spriteKey = key;
+      this._origin(pl, key);
+    }
+    return this.scene.textures.exists(key) ? key : pl.heroKey;
+  }
+
   _tint(s, flash, elite, base = 0) {
     const state = flash ? 1 : 0;
     if (s.tintState === state && s.tintBase === base) return;
@@ -380,7 +409,7 @@ export class World {
         this._shadow(this.ix, this.iy, pl, cam);
         continue;
       }
-      const key = pl.heroKey;
+      const key = this._clothKey(pl, p, time);
       if (pl.coffin) {
         pl.coffin = false;
         pl.setTexture(this._tex(key), 0);
@@ -404,7 +433,7 @@ export class World {
       // свой герой со свечением (настройка читается каждый кадр: переключение в паузе видно сразу)
       if (i === sim.local && pl.preFX && getSetting('heroGlow')) this._addGlow(pl, HERO_GLOW, HERO_GLOW.color, time, 0);
       else if (pl.eliteGlow) dropGlow(pl);
-      this._tint(pl, p.hurtFlash > 0, false);
+      this._tint(pl, p.hurtFlash > 0 || pl.clothFlash > time, false);
       this._shadow(px, py, pl, cam);
     }
     this.bg.tilePositionX = cam.scrollX;

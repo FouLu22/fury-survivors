@@ -185,6 +185,12 @@ export class Fx {
     this._ghost(ev);
   }
 
+  // Клочки ткани при смене стадии порванного наряда (render/world.js): квадратики цветов наряда во все стороны.
+  clothBurst(x, y, colors) {
+    const c = FX.clothDamage;
+    this._burst(x, y, this.low ? Math.ceil(c.count / 2) : c.count, c.speed, c.life, colors, c.size);
+  }
+
   _burst(x, y, n, speed, life, colors, sizeMul, tex = 'fx_px', size = 1) {
     for (let i = 0; i < n; i++) {
       const s = this.particles.acquire();

@@ -8,7 +8,8 @@
 //   foes: { [enemyOrBossId]: { kills, elites, hits, taken, met } },        // свои убийства, удары по себе, встречи
 //   totals: { runs: {solo, duo}, wins: {solo, duo}, time, dist, kills, damage, coins,
 //             pickups: {kind: n}, best: {solo, duo}, heroes: {id: n} },
-//   runs: [run, ...]                                                        // новые первыми, не больше CODEX.maxRuns
+//   runs: [run, ...],                                                       // новые первыми, не больше CODEX.maxRuns
+//   story: { [sceneId]: 1 }                                                 // показанные сюжетные сцены (data/story.js)
 // }
 // run: { at, mode: 'solo'|'duo', partner, hero, difficulty, status, time, level, kills, coins, score, dist,
 //        damage: {weaponId: dmg}, held: {weaponId: s}, weapons: [[id, level]], passives: [[id, level]] }
@@ -20,6 +21,7 @@ import { ENEMIES } from '../data/enemies.js';
 import { BOSSES } from '../data/bosses.js';
 import { DEFAULT_HERO } from '../data/heroes.js';
 import { DIFFICULTIES, DEFAULT_DIFFICULTY } from '../data/difficulty.js';
+import { STORY } from '../data/story.js';
 
 export const CODEX_KINDS = ['weapon', 'passive', 'enemy', 'boss'];
 export const RUN_STATUSES = ['victory', 'dead', 'disconnected', 'quit'];
@@ -63,6 +65,7 @@ export function emptyCodex(id = '', nick = '') {
     seen: { weapon: {}, passive: {}, enemy: {}, boss: {} },
     foes: {}, totals: emptyTotals(), runs: [],
     cleared: {}, // сложности с хоть одной победой: id -> 1 (открывают следующую, data/difficulty.js requires)
+    story: {},   // показанные сюжетные сцены: id -> 1 (показ один раз на сохранение, повтор в кодексе)
   };
 }
 
@@ -188,6 +191,8 @@ export function normalizeCodex(raw) {
   for (const id of Object.keys(cl)) if (cl[id] && DIFFICULTIES[id]) c.cleared[id] = 1;
   // кодекс до поля cleared: победы из истории забегов
   for (const r of c.runs) if (r.status === 'victory') c.cleared[diffId(r)] = 1;
+  const st = raw.story && typeof raw.story === 'object' ? raw.story : {};
+  for (const id of Object.keys(st)) if (st[id] && Object.prototype.hasOwnProperty.call(STORY, id)) c.story[id] = 1;
   return c;
 }
 

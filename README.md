@@ -21,7 +21,8 @@ Two more five-hour sessions added a second heroine, two-player online co-op, new
 * A Tetris-like bag. Items have shapes and rotate, the bag grows from 7x4 to 9x6 and rewards mixing item types. A stash for 100 items and three bag presets.
 * Crafting with crystals, protection scrolls and chaos hearts: reroll affixes, raise rarity, merge, enchant and disassemble.
 * 24 achievements in six categories that pay out currency, bag space and small permanent stat bonuses.
-* Codex with Armory, Characters, Bestiary, Bosses and Chronicle (totals and run history), synced to Firestore and restorable by ID.
+* Story scenes in visual-novel style with the heroines' anime portraits: an intro before each heroine's first run, a line when each boss shows up and a victory scene. Each plays once per save, can be skipped, and replays from the codex. Solo only.
+* Codex with Armory, Characters, Story, Bestiary, Bosses and Chronicle (totals and run history), synced to Firestore and restorable by ID.
 * Two-player online co-op. The host creates a lobby and shares a code, the second player joins by code, each picks their own hero and the host picks the difficulty. One screen, shared experience, cards taken in turns from each player's own pool, a coffin instead of death, and more enemies for two. P2P over WebRTC, lobby through Firestore.
 * HUD with score, minimap and a per-weapon DPS meter.
 * Online leaderboards on Cloud Firestore, solo and co-op separately.

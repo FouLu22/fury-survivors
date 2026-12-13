@@ -1,4 +1,5 @@
-// Кодекс: оружие (Armory), герои (Characters), монстры (Bestiary), боссы (Bosses) и летопись забегов (Chronicle).
+// Кодекс: оружие (Armory), герои (Characters), сюжетные сцены (Story), монстры (Bestiary), боссы (Bosses) и
+// летопись забегов (Chronicle).
 // Открывается из меню и из паузы (from: 'Pause': пауза и забег остаются под кодексом, назад — в паузу).
 // Записи открываются по мере игры (src/core/codex.js); закрытые — тёмный силуэт и «???».
 // Вид перестраивается целиком (render) при смене вкладки, страницы, забега; детали справа — при смене фокуса.
@@ -31,8 +32,10 @@ import {
   BUTTON, PAGE_BOTTOM, PAGE_TOP, PAGE_TAB_Y, backRect, screenTitle, menuBackdrop, GAP_TEXT,
 } from '../ui/menu-layout.js';
 import { weaponsForStat } from '../core/card-preview.js';
+import { STORY_KINDS, storyId } from '../data/story.js';
+import { addHeroArt } from '../ui/hero-art.js';
 
-const TABS = ['armory', 'characters', 'bestiary', 'bosses', 'chronicle'];
+const TABS = ['armory', 'characters', 'story', 'bestiary', 'bosses', 'chronicle'];
 // Рабочая область: от вкладок до нижней строки кнопок. Слева сетка (или итоги), справа детали.
 // Одна сетка отступов: M от края экрана, GAP между панелями и кнопками, PAD внутри панели.
 const M = 8;
@@ -331,6 +334,7 @@ export class CodexScene extends Phaser.Scene {
       else if (this.tab === 'characters') entry = this.buildHeroes();
       else if (this.tab === 'bestiary') entry = this.buildFoes('enemy');
       else if (this.tab === 'bosses') entry = this.buildFoes('boss');
+      else if (this.tab === 'story') this.buildStory();
       else this.buildChronicle();
     });
     if (entry) this.showEntry(entry, true);
@@ -789,6 +793,44 @@ export class CodexScene extends Phaser.Scene {
         this.add.text(cx + colW, sy + 15 + i * STAT_LINE, v, textStyle(9)).setOrigin(1, 0);
       });
     });
+  }
+
+  // ---------- Story ----------
+
+  // Столбец на героиню: бюст и имя, под ними кнопки её сцен (интро, боссы по порядку, победа). Показанные
+  // сцены повторяются (сцена Story поверх кодекса), ещё не показанные — «???» и не выбираются.
+  buildStory() {
+    addPanel(this, M + (GAME_WIDTH - 2 * M) / 2, MID_Y, GAME_WIDTH - 2 * M, AREA_H);
+    const heroes = Object.keys(HEROES);
+    const colW = (GAME_WIDTH - 2 * M - (heroes.length - 1) * GAP) / heroes.length;
+    const headH = 84;
+    const rowH = BUTTON.column.h;
+    const rowGap = 4;
+    const y0 = TOP + PAD + headH + rowH / 2;
+    heroes.forEach((hero, i) => {
+      const cx = M + colW / 2 + i * (colW + GAP);
+      addHeroArt(this, hero, 'bust', { x: cx, y: TOP + PAD + 64, maxW: colW - 2 * PAD, maxH: 64, origin: [0.5, 1] });
+      this.add.text(cx, TOP + PAD + 74, t(`hero.${hero}.name`), textStyle(11, '#ffd84a')).setOrigin(0.5);
+      STORY_KINDS.forEach((kind, j) => {
+        const id = storyId(hero, kind);
+        if (!id) return;
+        const seen = !!this.codex.story[id];
+        const label = !seen ? t('codex.story.locked') :
+          kind.startsWith('boss.') ? t(`boss.${kind.slice(5)}.name`) : t(`codex.story.${kind}`);
+        const b = this.button(`story:${id}`, {
+          x: cx, y: y0 + j * (rowH + rowGap), w: colW - 2 * PAD, h: rowH, size: 10, label,
+          onSelect: () => this.playStory(id),
+        });
+        if (!seen) b.setDisabled(true);
+      });
+    });
+    this.add.text(GAME_WIDTH - M, BAR_Y, t('codex.story.hint'), textStyle(9, COLORS.dim)).setOrigin(1, 0.5);
+  }
+
+  playStory(id) {
+    if (!this.codex.story[id] || this.scene.isActive('Story')) return;
+    this.scene.pause();
+    this.scene.launch('Story', { id, replay: true, resume: 'Codex' });
   }
 
   // ---------- Chronicle ----------

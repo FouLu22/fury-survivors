@@ -42,6 +42,11 @@ test(`boots, starts a run as ${NAME} and reaches level-up without errors`, async
   }
   await expect.poll(async () => (await state())?.state, { message: 'run is running', timeout: 15_000 }).toBe('running');
 
+  // A fresh save opens the heroine's intro scene over the run; skip it (tests/story.spec.js covers the scenes).
+  await expect.poll(async () => (await state())?.scenes.includes('Story'), { message: 'intro scene opens', timeout: 10_000 }).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await state())?.scenes.includes('Story'), { message: 'intro scene closes', timeout: 10_000 }).toBe(false);
+
   const hero = await page.evaluate(() => window.__game.game.scene.getScene('Game').sim.player.hero);
   expect(hero, `run started as ${NAME}`).toBe(HERO);
 

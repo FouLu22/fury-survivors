@@ -1,6 +1,6 @@
 // Все строки UI. Ключи плоские, через точку.
 export const en = {
-  'game.title': 'Fury Survivors',
+  'game.title': 'Waifu Survivors',
   'boot.loading': 'Loading...',
   'orient.rotate': 'Rotate your phone',
 

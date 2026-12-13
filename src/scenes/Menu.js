@@ -1,5 +1,6 @@
 import { t } from '../i18n/index.js';
-import { GAME_WIDTH, GAME_HEIGHT } from '../data/constants.js';
+import { GAME_WIDTH, GAME_HEIGHT, RENDER_ZOOM } from '../data/constants.js';
+import { spriteScale } from '../render/density.js';
 import { FocusNav, addButton } from '../ui/focus.js';
 import { addVolumeSliders } from '../ui/volume.js';
 import { textStyle, COLORS, difficultyColor } from '../ui/style.js';
@@ -93,7 +94,13 @@ export class MenuScene extends Phaser.Scene {
     const cx = GAME_WIDTH / 2;
 
     if (view === 'main') {
-      this.add.text(cx, 62, t('game.title'), textStyle(32, COLORS.accent, { stroke: '#000000', strokeThickness: 6 })).setOrigin(0.5);
+      // Логотип (assets/sprites/title_logo.png) на целых пикселях холста; без текстуры — текстом, как раньше.
+      if (this.textures.exists('title_logo')) {
+        const logo = this.add.image(0, 0, 'title_logo').setOrigin(0, 0).setScale(spriteScale('title_logo'));
+        logo.setPosition(Math.floor((cx - logo.displayWidth / 2) * RENDER_ZOOM) / RENDER_ZOOM, 20);
+      } else {
+        this.add.text(cx, 62, t('game.title'), textStyle(32, COLORS.accent, { stroke: '#000000', strokeThickness: 6 })).setOrigin(0.5);
+      }
     }
 
     let focus = 0;

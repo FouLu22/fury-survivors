@@ -1,4 +1,6 @@
-# Fury Survivors
+# Waifu Survivors
+
+<p align="center"><img src=".github/assets/logo.png" width="516" alt="Waifu Survivors logo"></p>
 
 <p align="center"><img src=".github/assets/gameplay-loop.webp" width="100%" alt="The Mage walks down a forest road at 13:00 on Cursed while a ring of ghosts and a crowd of monster girls close in and die"></p>
 

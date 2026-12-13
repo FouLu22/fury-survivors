@@ -22,7 +22,7 @@ import { difficultyOpen } from '../core/codex.js';
 import { addPanel } from '../ui/panel.js';
 import { getSetting, setSetting } from '../ui/settings.js';
 import { createRoom, joinRoom } from '../services/net.js';
-import { stopMusic } from '../audio/sfx.js';
+import { playMusic, loadMusic } from '../audio/sfx.js';
 import { validHero, freeHero, distinctHeroes } from '../core/heroes.js';
 import { validateNick } from '../core/nick.js';
 import { addHeroPicker } from '../ui/hero-picker.js';
@@ -80,7 +80,8 @@ export class LobbyScene extends Phaser.Scene {
   }
 
   create() {
-    stopMusic();
+    playMusic(this, 'menu');
+    loadMusic(this);
     menuBackdrop(this); // фон — арт меню без героинь, панель лобби поверх
     const cx = GAME_WIDTH / 2;
     this.nav = new FocusNav(this, { onBack: () => this.leave() });

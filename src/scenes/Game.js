@@ -8,7 +8,7 @@ import { World } from '../render/world.js';
 import { Fx } from '../render/fx.js';
 import { FX, SIM, NET } from '../data/constants.js';
 import { ACHIEVEMENT_LIVE } from '../data/achievements.js';
-import { handleSimEvents, startMusic, fadeOutMusic } from '../audio/sfx.js';
+import { handleSimEvents, playMusic, loadMusic, fadeOutMusic } from '../audio/sfx.js';
 import { netLog } from '../services/net.js';
 import { createRunTracker, runStatus } from '../core/codex.js';
 import { recordRun } from '../services/codex.js';
@@ -132,7 +132,17 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-P', () => this.openPause());
     this.world.update(0);
     this.hud.update();
-    startMusic(this);
+    this.musicName = '';
+    loadMusic(this); // обычно уже загружены из меню; если нет — заиграют, когда догрузятся
+    this._music(this.sim);
+  }
+
+  // Музыка забега: пока на поле живой босс — боевая тема босса, иначе обычная (кроссфейд в sfx.js).
+  _music(sim) {
+    const name = sim.boss && !sim.boss.dead ? 'boss' : 'run';
+    if (name === this.musicName) return;
+    this.musicName = name;
+    playMusic(this, name);
   }
 
   // Рассинхрон: хеши состояния на тике t разошлись. В консоль — тик и хеши; свои поля уходят напарнику,
@@ -369,6 +379,7 @@ export class GameScene extends Phaser.Scene {
     this.world.shake = { x: this.fx.offsetX, y: this.fx.offsetY };
     this.world.update(dt);
     this.hud.update();
+    if (!this.ended) this._music(sim);
 
     if (this.overlay && !this.scene.isActive(this.overlay)) this.overlay = null;
     const busy = this.overlay !== null;

@@ -4,18 +4,16 @@ import { AUDIO } from '../data/constants.js';
 
 export const SFX_NAMES = [
   'hit', 'crit', 'kill', 'kill_elite', 'player_hurt', 'pickup_xp', 'pickup_food', 'levelup', 'chest',
-  'ui_move', 'ui_select', 'ui_back', 'boss_spawn', 'gameover', 'victory', 'weapon_fire',
+  'ui_move', 'ui_select', 'ui_back', 'boss_spawn', 'gameover', 'victory', 'weapon_fire', 'cloth_tear',
 ];
-export const MUSIC_KEY = 'music_theme';
 
 const PER_SOUND_LIMIT = 4;   // одновременно одного звука
 const TOTAL_LIMIT = 16;      // одновременно всего
 const MIN_GAP = { hit: 40, weapon_fire: 70, pickup_xp: 30, kill: 30 }; // мс между запусками
 const DETUNE = 120;          // центы, случайный разброс +-
-const NO_DETUNE = new Set(['levelup', 'chest', 'gameover', 'victory', 'boss_spawn', 'ui_move', 'ui_select', 'ui_back']);
+const NO_DETUNE = new Set(['levelup', 'cloth_tear', 'chest', 'gameover', 'victory', 'boss_spawn', 'ui_move', 'ui_select', 'ui_back']);
 
 let game = null;
-let music = null;
 const active = [];           // { name, end } для лимитов
 const lastPlay = {};
 
@@ -29,7 +27,7 @@ export function initAudio(g) {
 // Подключить звуки в preload Boot.
 export function preloadAudio(scene) {
   for (const n of SFX_NAMES) scene.load.audio(`sfx_${n}`, `assets/audio/sfx/${n}.wav`);
-  scene.load.audio(MUSIC_KEY, 'assets/audio/music/theme.mp3');
+  scene.load.audio(MUSIC.menu.key, musicUrls(MUSIC.menu.file));
 }
 
 export function playSfx(scene, name, opts = {}) {
@@ -63,11 +61,11 @@ export function handleSimEvents(scene, events) {
       case 'kill': playSfx(scene, e.elite || e.boss ? 'kill_elite' : 'kill', { volume: 0.7 }); break;
       case 'playerHurt': playSfx(scene, 'player_hurt'); break;
       case 'pickup': if (e.kind !== 'chest') playSfx(scene, e.kind === 'xp' ? 'pickup_xp' : 'pickup_food', { volume: e.kind === 'xp' ? 0.6 : 0.9 }); break; // звук сундука даёт событие chest
-      case 'levelup': playSfx(scene, 'levelup'); break;
+      case 'levelup': playSfx(scene, 'levelup', { volume: 1.6 }); break;
       case 'chest': playSfx(scene, 'chest'); break;
       case 'bossSpawn': playSfx(scene, 'boss_spawn'); break;
       case 'bossRage': playSfx(scene, 'boss_spawn', { detune: -300 }); break;
-      case 'gameover': playSfx(scene, 'gameover'); break;
+      case 'gameover': playSfx(scene, 'gameover', { volume: 1.5 }); break;
       case 'victory': playSfx(scene, 'victory'); break;
       case 'overtime': playSfx(scene, 'boss_spawn'); break;
       case 'weaponFire': playSfx(scene, 'weapon_fire', { volume: 0.5 }); break;
@@ -76,52 +74,122 @@ export function handleSimEvents(scene, events) {
   }
 }
 
-// Музыка играет только в забеге: старт с начала трека с плавным нарастанием, в конце забега плавное затухание.
-// Затухание идёт по таймеру страницы, а не твину сцены: сцена Game на экране итогов стоит на паузе.
-// fade: 0..1, множитель громкости поверх ползунка и AUDIO.musicGain.
-let fade = 1;
+// Музыка: menu — в меню и его экранах, run — в забеге, boss — пока жив босс (кроссфейд с run).
+// Треки — CC0, список и лицензии в assets/audio/CREDITS.md. ogg (Vorbis, бесшовная петля) с запасным mp3 для
+// браузеров без Vorbis; Phaser берёт первый, который умеет устройство. menu грузится в Boot, run и boss —
+// фоном из меню (loadMusic), чтобы не тормозить первый экран.
+// gain выравнивает громкость треков между собой (menu мастерили тише остальных).
+export const MUSIC = {
+  menu: { key: 'music_menu', file: 'menu', gain: 2 },
+  run: { key: 'music_run', file: 'run', gain: 1 },
+  boss: { key: 'music_boss', file: 'boss', gain: 1 },
+};
+
+const musicUrls = (file) => [`assets/audio/music/${file}.ogg`, `assets/audio/music/${file}.mp3`];
+
+// Затухания идут по таймеру страницы, а не твину сцены: сцена Game на экране итогов стоит на паузе.
+// tracks: имя → { sound, fade 0..1, target 0..1, speed (доля в секунду) }; want — что должно звучать.
+const tracks = {};
+let want = null;
 let fadeTimer = null;
+let lastTick = 0;
 
-function musicVolume() {
-  return getVolume('music') * AUDIO.musicGain * fade;
+function trackVolume(name) {
+  const tr = tracks[name];
+  return getVolume('music') * AUDIO.musicGain * MUSIC[name].gain * (tr ? tr.fade : 0);
 }
 
-function fadeTo(target, seconds, done) {
-  clearInterval(fadeTimer);
-  const from = fade;
-  const start = Date.now();
-  const ms = Math.max(1, seconds * 1000);
-  fadeTimer = setInterval(() => {
-    const k = Math.min(1, (Date.now() - start) / ms);
-    fade = from + (target - from) * k;
-    applyVolumes();
-    if (k >= 1) { clearInterval(fadeTimer); fadeTimer = null; if (done) done(); }
-  }, 50);
+function tick() {
+  const t = Date.now();
+  const dt = Math.min(0.25, (t - lastTick) / 1000);
+  lastTick = t;
+  let moving = false;
+  for (const name of Object.keys(tracks)) {
+    const tr = tracks[name];
+    const d = tr.target - tr.fade;
+    const step = tr.speed * dt;
+    tr.fade = Math.abs(d) <= step ? tr.target : tr.fade + Math.sign(d) * step;
+    if (tr.fade === 0 && tr.target === 0) { dropTrack(name); continue; }
+    if (tr.fade !== tr.target) moving = true;
+  }
+  applyVolumes();
+  if (!moving) { clearInterval(fadeTimer); fadeTimer = null; }
 }
 
-export function startMusic(scene) {
+function runFades() {
+  if (fadeTimer) return;
+  lastTick = Date.now();
+  fadeTimer = setInterval(tick, 50);
+}
+
+function dropTrack(name) {
+  const tr = tracks[name];
+  if (!tr) return;
+  delete tracks[name];
+  if (tr.sound) { tr.sound.stop(); tr.sound.destroy(); }
+}
+
+function startTrack(scene, name) {
   const mgr = (scene && scene.sound) || (game && game.sound);
-  if (!mgr) return;
-  stopMusic();
-  if (scene.cache && !scene.cache.audio.exists(MUSIC_KEY)) return;
-  fade = 0;
-  music = mgr.add(MUSIC_KEY, { loop: true, volume: 0 });
-  music.play();
-  fadeTo(1, AUDIO.fadeIn);
+  const cache = (scene && scene.cache) || (game && game.cache);
+  if (!mgr || !cache || !cache.audio.exists(MUSIC[name].key)) return false;
+  const sound = mgr.add(MUSIC[name].key, { loop: true, volume: 0 });
+  tracks[name] = { sound, fade: 0, target: 1, speed: 1 / Math.max(0.05, AUDIO.fadeIn) };
+  sound.play();
+  return true;
+}
+
+// Сделать name единственной звучащей музыкой: остальные затухают, name нарастает с начала трека (или с
+// того места, где он затихал, если ещё не умолк). Трек ещё не загружен — заиграет, когда загрузится.
+export function playMusic(scene, name) {
+  if (!MUSIC[name]) return;
+  if (want === name && tracks[name] && tracks[name].target === 1) return;
+  want = name;
+  for (const other of Object.keys(tracks)) {
+    if (other === name) continue;
+    tracks[other].target = 0;
+    tracks[other].speed = 1 / Math.max(0.05, AUDIO.crossfade);
+  }
+  const tr = tracks[name];
+  if (tr) { tr.target = 1; tr.speed = 1 / Math.max(0.05, AUDIO.crossfade); }
+  else startTrack(scene, name);
+  runFades();
+}
+
+// Фоновая загрузка треков забега (зовёт меню). Если пока грузилось, музыку уже попросили, — включить её.
+export function loadMusic(scene, names = ['run', 'boss']) {
+  if (!scene || !scene.load || !scene.cache) return;
+  const missing = names.filter((n) => MUSIC[n] && !scene.cache.audio.exists(MUSIC[n].key));
+  if (!missing.length) return;
+  for (const n of missing) scene.load.audio(MUSIC[n].key, musicUrls(MUSIC[n].file));
+  scene.load.once('complete', () => {
+    if (want && !tracks[want] && missing.includes(want)) { startTrack(scene, want); runFades(); }
+  });
+  scene.load.start();
+}
+
+// Совместимость: старт забега = музыка run.
+export function startMusic(scene) {
+  playMusic(scene, 'run');
 }
 
 export function fadeOutMusic() {
-  if (!music) return;
-  fadeTo(0, AUDIO.fadeOut, stopMusic);
+  want = null;
+  for (const tr of Object.values(tracks)) { tr.target = 0; tr.speed = 1 / Math.max(0.05, AUDIO.fadeOut); }
+  runFades();
 }
 
 export function stopMusic() {
+  want = null;
   clearInterval(fadeTimer);
   fadeTimer = null;
-  if (music) { music.stop(); music.destroy(); music = null; }
+  for (const name of Object.keys(tracks)) dropTrack(name);
 }
 
 // Применить текущие громкости (вызывается слайдером и затуханием).
 export function applyVolumes() {
-  if (music && music.manager) music.setVolume(musicVolume());
+  for (const name of Object.keys(tracks)) {
+    const s = tracks[name].sound;
+    if (s && s.manager) s.setVolume(trackVolume(name));
+  }
 }

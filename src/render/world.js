@@ -10,6 +10,7 @@ import { spriteScale } from './density.js';
 import { Zones } from './zones.js';
 import { ReaperFx } from './reaper.js';
 import { lowQuality, getSetting } from '../ui/settings.js';
+import { playSfx } from '../audio/sfx.js';
 
 // Позиции и камера округляются в пиксели экрана (1 / RENDER_ZOOM пикселя мира) одним способом: тогда разница
 // «спрайт минус камера» меняется только монотонно. Раньше камера (середина между игроками) и спрайты
@@ -267,6 +268,7 @@ export class World {
     if (pl.clothStage !== undefined && pl.clothStage !== stage) {
       pl.clothFlash = time + FX.clothDamage.flash;
       if (this.scene.fx && def.cloth) this.scene.fx.clothBurst(p.x, p.y - 14, def.cloth);
+      if (stage > pl.clothStage) playSfx(this.scene, 'cloth_tear'); // звук только когда рвётся, не при лечении
     }
     pl.clothStage = stage;
     if (pl.spriteKey !== key && this.scene.textures.exists(key)) {

@@ -1,0 +1,277 @@
+// Заставка ульты (src/data/ultimates.js): короткий аниме-сплэш на весь экран, игра стоит. Слои снизу вверх:
+// тёмная заливка цвета героини, радиальные линии скорости (перерисовка каждые два кадра, «дрожат»), косая полоса
+// цвета ульты, поза героини (PixAI, стадия наряда как у спрайта в мире) въезжает справа, крупный план глаз в
+// косой рамке въезжает слева, флирт-реплика и название ульты, белая вспышка в начале и в конце.
+// Режимы: full — всё (ULT_CUTSCENE.full с), short — поза, полоса и название (ULT_CUTSCENE.short с),
+// banner — кооп: та же короткая версия без паузы игры и полупрозрачная, ввод не перехватывает.
+// Любая клавиша, клик или кнопка геймпада — сразу к финальной вспышке.
+//
+// data: { hero, stage: 0..2, mode: 'full' | 'short' | 'banner', resume?: сцена, которую снять с паузы,
+//         onDone?: вызвать в момент вспышки (Game: ульта срабатывает), name?: ник в коопе }
+import { t } from '../i18n/index.js';
+import { GAME_WIDTH, GAME_HEIGHT, RENDER_ZOOM } from '../data/constants.js';
+import { ULTIMATES, ULT_CUTSCENE } from '../data/ultimates.js';
+import { readPad } from '../ui/focus.js';
+import { textStyle } from '../ui/style.js';
+import { playSfx } from '../audio/sfx.js';
+
+const W = GAME_WIDTH;
+const H = GAME_HEIGHT;
+const FOCUS = { x: 440, y: 150 };   // центр линий скорости: около лица на позе
+const POSE = { x: 488, h: 480, top: -10, from: 300 }; // правый край позы за экраном, левый растворяется
+const EYES = { x: 0, y: 34, w: 420, h: 96, skew: 34 };
+const IN = 0.24;                     // въезд позы, с
+const FLASH_IN = 0.16;
+const FLASH_OUT = 0.14;
+const LINES = 56;
+const hex = (c) => `#${c.toString(16).padStart(6, '0')}`;
+
+// Текстура: исходник, уменьшенный плавно до w×h px холста (как ui/hero-art.js), с косой рамкой (skew px холста).
+function sizedArt(scene, key, w, h, skew = 0, fade = 0) {
+  const id = `${key}@ult${w}x${h}s${skew}f${fade}`;
+  if (scene.textures.exists(id)) return id;
+  const src = scene.textures.get(key).getSourceImage();
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const g = canvas.getContext('2d');
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  if (skew) {
+    g.beginPath();
+    g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(w - skew, h); g.lineTo(0, h); g.closePath();
+    g.clip();
+    // глаза: исходник шире рамки, режем по центру с запасом под наклон
+    const k = Math.max(w / src.width, h / src.height);
+    const sw = w / k;
+    const sh = h / k;
+    g.drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, 0, 0, w, h);
+  } else {
+    g.drawImage(src, 0, 0, w, h);
+  }
+  if (fade) {
+    // поза обрезана краем исходника (план по бёдра): левый край и низ растворяются, ровной линии нет
+    g.globalCompositeOperation = 'destination-out';
+    const fw = w * fade;
+    const gl = g.createLinearGradient(0, 0, fw, 0);
+    gl.addColorStop(0, 'rgba(0,0,0,1)');
+    gl.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gl;
+    g.fillRect(0, 0, fw, h);
+    const fh = h * fade * 0.6;
+    const gb = g.createLinearGradient(0, h - fh, 0, h);
+    gb.addColorStop(0, 'rgba(0,0,0,0)');
+    gb.addColorStop(1, 'rgba(0,0,0,1)');
+    g.fillStyle = gb;
+    g.fillRect(0, h - fh, w, fh);
+    g.globalCompositeOperation = 'source-over';
+  }
+  const tex = scene.textures.addCanvas(id, canvas);
+  tex.setFilter(Phaser.Textures.FilterMode.LINEAR);
+  return id;
+}
+
+export class UltScene extends Phaser.Scene {
+  constructor() {
+    super('Ult');
+  }
+
+  init(data) {
+    this.opts = data || {};
+    this.def = ULTIMATES[this.opts.hero] || null;
+    this.mode = this.opts.mode || 'full';
+    this.full = this.mode === 'full';
+    this.banner = this.mode === 'banner';
+    this.len = this.full ? ULT_CUTSCENE.full : ULT_CUTSCENE.short;
+    this.t = 0;
+    this.ending = false;
+    this.fired = false;
+    this.closed = false;
+  }
+
+  create() {
+    const def = this.def;
+    if (!def) { this._fire(); this._close(); return; }
+    const a = this.banner ? 0.82 : 1;
+    this.root = this.add.container(0, 0).setAlpha(a);
+    this.bg = this.add.rectangle(0, 0, W, H, def.dark, this.banner ? 0.55 : 0.94).setOrigin(0, 0);
+    this.lines = this.add.graphics();
+    this.band = this.add.graphics();
+    this.root.add([this.bg, this.lines, this.band]);
+
+    const stage = Math.max(0, Math.min(2, this.opts.stage | 0));
+    const poseKey = def.art.pose[stage] && this.textures.exists(def.art.pose[stage]) ? def.art.pose[stage] :
+        def.art.pose[0];
+    if (this.textures.exists(poseKey)) {
+      const src = this.textures.get(poseKey).getSourceImage();
+      const ph = POSE.h * RENDER_ZOOM;
+      const pw = Math.round((src.width / src.height) * ph);
+      this.pose = this.add.image(W + POSE.from, POSE.top, sizedArt(this, poseKey, pw, ph, 0, 0.18))
+          .setOrigin(0.5, 0).setScale(1 / RENDER_ZOOM);
+      this.root.add(this.pose);
+    }
+    if (this.full && this.textures.exists(def.art.eyes)) {
+      const ew = EYES.w * RENDER_ZOOM;
+      const eh = EYES.h * RENDER_ZOOM;
+      this.eyesFrame = this.add.graphics();
+      this.eyes = this.add.image(-EYES.w, EYES.y, sizedArt(this, def.art.eyes, ew, eh, EYES.skew * RENDER_ZOOM))
+          .setOrigin(0, 0).setScale(1 / RENDER_ZOOM);
+      this.root.add([this.eyesFrame, this.eyes]);
+    }
+
+    const name = t(`ult.${this.opts.hero}.name`);
+    this.nameText = this.add.text(-W, H - 58, name.toUpperCase(), textStyle(30, hex(def.light),
+        { stroke: hex(def.dark), strokeThickness: 8 })).setOrigin(0, 0.5);
+    this.nameSub = this.add.text(-W, H - 30, this.opts.name || t(`hero.${this.opts.hero}.name`),
+        textStyle(13, '#ffffff', { stroke: '#000000', strokeThickness: 4 })).setOrigin(0, 0.5);
+    this.root.add([this.nameText, this.nameSub]);
+    if (this.full) {
+      this.quote = this.add.text(30, EYES.y + EYES.h + 30, `“${t(`ult.${this.opts.hero}.line`)}”`,
+          textStyle(17, '#ffffff', { stroke: '#000000', strokeThickness: 5, wordWrap: { width: 290 },
+            fontStyle: 'italic' })).setOrigin(0, 0.5).setAlpha(0);
+      this.root.add(this.quote);
+    }
+    this.flash = this.add.rectangle(0, 0, W, H, 0xffffff, 1).setOrigin(0, 0);
+    if (this.banner) this.flash.setAlpha(0.6);
+    this.seed = 1;
+    this._drawLines(0);
+
+    if (!this.banner) {
+      // любая клавиша, клик, кнопка геймпада — к концу
+      this.input.keyboard.on('keydown', (ev) => { if (!ev.repeat) this.skip(); });
+      this.input.on('pointerdown', () => this.skip());
+      this.padPrev = this._padDown();
+    }
+    playSfx(this, 'ult_cutin', { volume: this.banner ? 0.6 : 1 });
+  }
+
+  _padDown() {
+    const p = readPad();
+    return !!(p && (p.a || p.b || p.ult || p.start));
+  }
+
+  // Линии скорости: узкие клинья от края к центру, длина и толщина случайны, раз в два кадра заново.
+  _drawLines(time) {
+    const g = this.lines;
+    const def = this.def;
+    g.clear();
+    let s = (this.seed = (this.seed * 16807) % 2147483647);
+    const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    const far = Math.hypot(W, H);
+    const rot = time * 0.35;
+    for (let i = 0; i < LINES; i++) {
+      const ang = rot + (i / LINES) * Math.PI * 2 + rnd() * 0.08;
+      const inner = 90 + rnd() * 140;
+      const half = 0.006 + rnd() * 0.014;
+      const c = rnd() < 0.3 ? def.color : def.light;
+      g.fillStyle(c, 0.18 + rnd() * 0.3);
+      g.beginPath();
+      g.moveTo(FOCUS.x + Math.cos(ang) * inner, FOCUS.y + Math.sin(ang) * inner);
+      g.lineTo(FOCUS.x + Math.cos(ang - half) * far, FOCUS.y + Math.sin(ang - half) * far);
+      g.lineTo(FOCUS.x + Math.cos(ang + half) * far, FOCUS.y + Math.sin(ang + half) * far);
+      g.closePath();
+      g.fillPath();
+    }
+  }
+
+  // Косая полоса за позой: въезжает и чуть ползёт.
+  _drawBand(k, time) {
+    const g = this.band;
+    const def = this.def;
+    g.clear();
+    const off = (1 - k) * -W + time * 14;
+    const y0 = H * 0.62;
+    g.fillStyle(def.color, 0.85);
+    g.fillPoints([{ x: off - 60, y: y0 + 70 }, { x: off + W + 60, y: y0 - 210 }, { x: off + W + 60, y: y0 - 130 },
+      { x: off - 60, y: y0 + 150 }], true);
+    g.fillStyle(def.light, 0.9);
+    g.fillPoints([{ x: off - 60, y: y0 + 156 }, { x: off + W + 60, y: y0 - 124 }, { x: off + W + 60, y: y0 - 118 },
+      { x: off - 60, y: y0 + 162 }], true);
+  }
+
+  skip() {
+    if (this.ending || this.closed) return;
+    playSfx(this, 'ui_move', { volume: 0.5 });
+    this.t = Math.max(this.t, this.len - FLASH_OUT);
+  }
+
+  _fire() {
+    if (this.fired) return;
+    this.fired = true;
+    const o = this.opts;
+    if (o.resume && this.scene.isPaused(o.resume)) this.scene.resume(o.resume);
+    if (o.onDone) o.onDone();
+  }
+
+  _close() {
+    if (this.closed) return;
+    this.closed = true;
+    this.scene.stop();
+  }
+
+  update(time, delta) {
+    if (this.closed || !this.def) return;
+    const dt = Math.min(delta / 1000, 0.05);
+    this.t += dt;
+    const T = this.t;
+    const ease = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+
+    if (!this.banner && this._padDown() && !this.padPrev) this.skip();
+    if (!this.banner) this.padPrev = this._padDown();
+
+    if (Math.floor(T * 30) !== this.lineFrame) {
+      this.lineFrame = Math.floor(T * 30);
+      this._drawLines(T);
+    }
+    this._drawBand(ease(T / 0.2), T);
+
+    // вспышка в начале
+    if (!this.ending) this.flash.setAlpha(Math.max(0, 1 - T / FLASH_IN) * (this.banner ? 0.6 : 1));
+
+    if (this.pose) {
+      const k = ease(T / IN);
+      this.pose.x = W + POSE.from + (POSE.x - W - POSE.from) * k - T * 8;
+      this.pose.setScale((1 + T * 0.025) / RENDER_ZOOM);
+    }
+    if (this.eyes) {
+      const k = ease((T - 0.3) / 0.2);
+      this.eyes.x = -EYES.w + (EYES.x + EYES.w) * k;
+      const g = this.eyesFrame;
+      g.clear();
+      if (k > 0) {
+        const x = this.eyes.x;
+        g.fillStyle(0x000000, 1).fillPoints([{ x, y: EYES.y - 4 }, { x: x + EYES.w + 4, y: EYES.y - 4 },
+          { x: x + EYES.w - EYES.skew + 2, y: EYES.y + EYES.h + 4 }, { x, y: EYES.y + EYES.h + 4 }], true);
+        g.fillStyle(this.def.light, 1).fillRect(x, EYES.y + EYES.h + 4, (EYES.w - EYES.skew) * k, 2);
+      }
+    }
+    const nk = ease((T - (this.full ? 0.42 : 0.12)) / 0.22);
+    this.nameText.x = -W + (22 + W) * nk;
+    this.nameSub.x = -W + (26 + W) * ease((T - (this.full ? 0.5 : 0.18)) / 0.22);
+    if (this.quote) {
+      const q = Math.max(0, Math.min(1, (T - 0.62) / 0.12));
+      this.quote.setAlpha(q).setScale(1 + (1 - q) * 0.25);
+    }
+
+    // конец: белая вспышка, на её пике ульта срабатывает и игра идёт, вспышка гаснет уже поверх мира
+    if (T >= this.len - FLASH_OUT && !this.ending) {
+      this.ending = true;
+      this.endAt = T;
+    }
+    if (this.ending) {
+      const k = (T - this.endAt) / FLASH_OUT;
+      if (k < 1) {
+        this.flash.setAlpha(k * (this.banner ? 0.5 : 1));
+      } else {
+        if (!this.fired) {
+          this._fire();
+          this.root.setVisible(false);
+          playSfx(this, 'ult_fire');
+        }
+        const out = (k - 1) * FLASH_OUT / 0.25;
+        this.flash.setAlpha(Math.max(0, 1 - out) * (this.banner ? 0.5 : 0.9));
+        if (out >= 1) this._close();
+      }
+    }
+  }
+}

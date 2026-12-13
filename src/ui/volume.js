@@ -8,7 +8,7 @@ import { canFullscreen, isFullscreen, toggleFullscreen } from './fullscreen.js';
 
 /** Сколько строк нарисует addVolumeSliders (для центрирования столбца до рисования). */
 export function optionRows() {
-  return 8 + (canFullscreen() ? 1 : 0);
+  return 9 + (canFullscreen() ? 1 : 0);
 }
 
 export function addVolumeSliders(scene, nav, { x, y, w, gap = 30 }) {
@@ -49,6 +49,7 @@ export function addVolumeSliders(scene, nav, { x, y, w, gap = 30 }) {
   cycle('settings.hero_glow', () => onOff(getSetting('heroGlow')), () => setSetting('heroGlow', !getSetting('heroGlow')));
   cycle('settings.clothing_damage', () => onOff(getSetting('clothingDamage')),
       () => setSetting('clothingDamage', !getSetting('clothingDamage')));
+  cycle('settings.ult_cutscene', () => t(`settings.mode.${getSetting('ultCutscene')}`), () => cycleSetting('ultCutscene'));
   cycle('settings.detail_stats', () => onOff(getSetting('detailStats')),
       () => setSetting('detailStats', !getSetting('detailStats')));
   cycle('settings.minimap', () => t(`settings.mode.${getSetting('minimap')}`), () => cycleSetting('minimap'));

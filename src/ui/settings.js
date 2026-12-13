@@ -3,6 +3,7 @@
 // glow — свечение снарядов (выкл: без шейдеров и с меньшим числом частиц, по умолчанию выкл на таче),
 // heroGlow — белое свечение вокруг своего героя (видно себя в толпе и в коопе).
 // clothingDamage — наряд героинь рвётся по мере потери HP (HEROES[id].damage), по умолчанию вкл.
+// ultCutscene — заставка ульты (scenes/Ult.js): full — полная при первой ульте забега, дальше короткая; short; off.
 // detailStats — строки статов и иконки оружий на карточках уровня (как «advanced tooltips»), по умолчанию вкл.
 // v2: шкала сменилась, старые сохранения не переносим.
 import { HEROES, DEFAULT_HERO } from '../data/heroes.js';
@@ -10,7 +11,7 @@ import { DIFFICULTIES } from '../data/difficulty.js';
 
 const KEY = 'fury-survivors.settings.v2';
 const DEFAULTS = {
-  music: 1, sfx: 1, shake: true, glow: true, heroGlow: true, detailStats: true, clothingDamage: true, minimap: 'full', dps: 'full',
+  music: 1, sfx: 1, shake: true, glow: true, heroGlow: true, detailStats: true, clothingDamage: true, ultCutscene: 'full', minimap: 'full', dps: 'full',
   difficulty: 'normal',
   hero: DEFAULT_HERO,
 };
@@ -18,6 +19,7 @@ const DEFAULTS = {
 export const OPTIONS = {
   minimap: ['full', 'transparent'],  // радар не выключается
   dps: ['full', 'transparent', 'off'],
+  ultCutscene: ['full', 'short', 'off'],  // заставка ульты: полная при первой за забег, короткая, без неё
   difficulty: Object.keys(DIFFICULTIES),  // последний выбор перед забегом
   hero: Object.keys(HEROES),          // последний выбранный герой (соло и кооп)
 };

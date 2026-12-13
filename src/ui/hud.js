@@ -6,6 +6,12 @@ import { textStyle, COLORS } from './style.js';
 import { addIcon, iconKeyFor, displayName, sizedTexture } from './icons.js';
 import { getSetting } from './settings.js';
 import { computeScore } from '../services/leaderboard.js';
+import { ultFor } from '../data/ultimates.js';
+import { ultFraction, ultReady } from '../core/ultimate.js';
+import { readPad } from './focus.js';
+
+// Шкала ульты справа от HP: та же высота, цвет ульты героини; полная — мигает и зовёт нажать.
+const ULT_BAR = { x: 114, y: 19, w: 72, h: 16 };
 
 const D = 1e6; // HUD поверх мира
 // Баннеры событий Жницы: ключ строки и цвет. Каждый показывается один раз за забег (круг раз в 20 с, телепорт по кулдауну).
@@ -21,7 +27,7 @@ export function formatTime(sec) {
 }
 
 export class Hud {
-  constructor(scene, sim, { onPause, touch } = {}) {
+  constructor(scene, sim, { onPause, onUlt, touch } = {}) {
     this.scene = scene;
     this.sim = sim;
     const add = (o) => o.setScrollFactor(0).setDepth(D);
@@ -37,6 +43,23 @@ export class Hud {
     this.hpFill = add(scene.add.rectangle(8, 21, 100, 12, COLORS.hp).setOrigin(0, 0));
     this.hpText = add(scene.add.text(58, 27, '', textStyle(8, '#ffffff', { stroke: '#000000', strokeThickness: 2 })).setOrigin(0.5));
     // кооп: HUD как в соло, только свой игрок (HP напарника не показываем)
+
+    // Ульта (src/core/ultimate.js): шкала; на таче по ней тапают
+    const me = sim.players[sim.local];
+    this.ultDef = ultFor(me.hero);
+    this.touch = !!touch;
+    if (this.ultDef) {
+      const u = ULT_BAR;
+      this.ultBox = add(scene.add.rectangle(u.x, u.y, u.w, u.h, 0x000000, 0.7).setOrigin(0, 0)
+          .setStrokeStyle(1, 0x000000));
+      this.ultFill = add(scene.add.rectangle(u.x + 2, u.y + 2, 0, u.h - 4, this.ultDef.color).setOrigin(0, 0));
+      this.ultText = add(scene.add.text(u.x + u.w / 2, u.y + u.h / 2, '',
+          textStyle(8, '#ffffff', { stroke: '#000000', strokeThickness: 2 })).setOrigin(0.5));
+      if (touch && onUlt) {
+        this.ultBox.setInteractive();
+        this.ultBox.on('pointerdown', (p, lx, ly, ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); onUlt(); });
+      }
+    }
 
     // кооп: «ждём напарника», пока lockstep стоит без его ввода, или «рассинхрон» (Game → setNotice)
     this.waitText = add(scene.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 40, '',
@@ -99,9 +122,31 @@ export class Hud {
     }
   }
 
-  // Область кнопки паузы (для ввода: тут джойстик не стартует).
+  // Область кнопки паузы и шкалы ульты (для ввода: тут джойстик не стартует).
   isOnPauseButton(x, y) {
+    const u = ULT_BAR;
+    if (this.ultBox && this.touch && x >= u.x - 4 && x <= u.x + u.w + 4 && y >= u.y - 4 && y <= u.y + u.h + 4) return true;
     return !!this.pauseRect && x < 44 && y > GAME_HEIGHT - 44;
+  }
+
+  _updateUlt() {
+    if (!this.ultDef) return;
+    const p = this.sim.players[this.sim.local];
+    const k = ultFraction(p);
+    const u = ULT_BAR;
+    this.ultFill.width = Math.round((u.w - 4) * (p.ultActive ? 1 : k));
+    const ready = ultReady(this.sim, p);
+    if (ready) {
+      const pulse = 0.5 + 0.5 * Math.sin(this.scene.time.now / 120);
+      this.ultFill.setFillStyle(pulse > 0.5 ? this.ultDef.light : this.ultDef.color);
+      this.ultBox.setStrokeStyle(1, this.ultDef.light, 0.6 + 0.4 * pulse);
+      const key = this.touch ? 'hud.ult_ready_touch' : readPad() ? 'hud.ult_ready_pad' : 'hud.ult_ready';
+      this.ultText.setText(t(key));
+    } else {
+      this.ultFill.setFillStyle(this.ultDef.color);
+      this.ultBox.setStrokeStyle(1, 0x000000);
+      this.ultText.setText(p.ultActive ? `${t('hud.ult')}!` : `${t('hud.ult')} ${Math.floor(k * 100)}%`);
+    }
   }
 
   // События sim этого шага (баннер босса).
@@ -347,6 +392,7 @@ export class Hud {
       this.hpText.setText(`${Math.ceil(Math.max(0, p.hp))}/${Math.ceil(p.maxHp)}`);
     }
     this.timeText.setText(formatTime(sim.time));
+    this._updateUlt();
     const score = computeScore({
       time: sim.time, kills: sim.kills, coins: sim.coins, victory: sim.won,
     });

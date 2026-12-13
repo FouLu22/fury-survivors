@@ -15,7 +15,7 @@ export function readPad() {
     if (b(15)) x = 1;
     if (b(12)) y = -1;
     if (b(13)) y = 1;
-    return { x, y, a: b(0), b: b(1), start: b(9) };
+    return { x, y, a: b(0), b: b(1), start: b(9), ult: b(3) || b(5) }; // ult: Y или RB (ульта в забеге)
   }
   return null;
 }

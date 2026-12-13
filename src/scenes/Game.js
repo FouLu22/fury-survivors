@@ -6,6 +6,7 @@ import { Hud, formatTime } from '../ui/hud.js';
 import { readPad } from '../ui/focus.js';
 import { World } from '../render/world.js';
 import { Fx } from '../render/fx.js';
+import { UltFx } from '../render/ult-fx.js';
 import { FX, SIM, NET } from '../data/constants.js';
 import { ACHIEVEMENT_LIVE } from '../data/achievements.js';
 import { handleSimEvents, playMusic, loadMusic, fadeOutMusic } from '../audio/sfx.js';
@@ -22,6 +23,8 @@ import {
 import { showAchievementToasts } from '../ui/toast.js';
 import { getInventory } from '../services/inventory.js';
 import { pendingStory } from '../services/story.js';
+import { ultReady, clothStage } from '../core/ultimate.js';
+import { getSetting } from '../ui/settings.js';
 
 const MAX_DT = SIM.maxFrameDt;
 const STEP = 1 / SIM.tickRate;
@@ -104,6 +107,7 @@ export class GameScene extends Phaser.Scene {
     this.desynced = false;
     this.world = new World(this, this.sim);
     this.fx = new Fx(this);
+    this.ultFx = new UltFx(this, this.fx);
     this.hitstop = 0;
     this.hitCool = 0;
     // события сцены переживают рестарт: снимаем слушатель при выходе, иначе он копится с каждым забегом
@@ -119,7 +123,7 @@ export class GameScene extends Phaser.Scene {
       isBlocked: (x, y) => this.hud && this.hud.isOnPauseButton(x, y),
     });
     this.hud = new Hud(this, this.sim, {
-      touch: this.gameInput.touch, onPause: () => this.openPause(),
+      touch: this.gameInput.touch, onPause: () => this.openPause(), onUlt: () => this.tryUlt(),
     });
     this.ended = false;
     // Сюжетные сцены (data/story.js) только в своём соло-забеге: в коопе диалог одного держал бы обоих.
@@ -127,8 +131,11 @@ export class GameScene extends Phaser.Scene {
     this.pendingStory = this.story ? pendingStory(this.sim.player.hero, 'intro') : null;
     const pad = readPad();
     this.padStart = !!(pad && pad.start);
+    this.padUlt = !!(pad && pad.ult);
 
     this.input.keyboard.on('keydown-ESC', () => this.openPause());
+    // Ульта (src/core/ultimate.js): Space, на геймпаде Y / RB, на таче кнопка-шкала в HUD
+    this.input.keyboard.on('keydown-SPACE', (ev) => { if (!ev.repeat) this.tryUlt(); });
     this.input.keyboard.on('keydown-P', () => this.openPause());
     this.world.update(0);
     this.hud.update();
@@ -183,6 +190,31 @@ export class GameScene extends Phaser.Scene {
     this.scene.launch('Pause', { sim: this.sim, act: this.act });
   }
 
+  // Ульта своего героя. Соло: заставка (scenes/Ult.js) на паузе, ульта срабатывает на её финальной вспышке;
+  // полная заставка — только у первой ульты забега (настройка ultCutscene: full), дальше короткая, off — без неё.
+  // Кооп: команда lockstep, заставка-баннер без паузы у обоих по событию ultFire (handleEvents).
+  tryUlt() {
+    const sim = this.sim;
+    const pl = sim.players[sim.local];
+    if (this.ended || this.overlay || !this.scene.isActive('Game') || !ultReady(sim, pl)) return;
+    if (this.ls) {
+      if (!this.ls.paused) this.act.ult();
+      return;
+    }
+    const mode = getSetting('ultCutscene');
+    if (mode === 'off') {
+      this.act.ult(); // вспышка в мире по событию ultFire (handleEvents)
+      return;
+    }
+    this.ultShown = true; // событие ultFire этой ульты не открывает баннер
+    this.scene.pause('Game');
+    this.scene.launch('Ult', {
+      hero: pl.hero, stage: getSetting('clothingDamage') ? clothStage(pl) : 0,
+      mode: mode === 'full' && pl.ultCount === 0 ? 'full' : 'short',
+      resume: 'Game', onDone: () => this.act.ult(),
+    });
+  }
+
   // Открыть экран поверх игры. Соло: Game на паузе до закрытия. Кооп: Game крутит lockstep дальше
   // (сим сам стоит в состоянии выбора), экран закрывается, когда sim.state меняется.
   _open(name, data) {
@@ -234,6 +266,7 @@ export class GameScene extends Phaser.Scene {
     if (this.tracker) this.tracker.onEvents(events);
     if (this.summary) this.summary.onEvents(events, this.sim);
     this.fx.onEvents(events);
+    this.ultFx.onEvents(events);
     this.hud.onEvents(events);
     // босс убит: экран лута сразу остановит мир, поэтому ачивки (First Trophy) проверяются в этом же кадре
     if (events.some((ev) => ev.type === 'kill' && ev.boss)) this.achCheckAt = 0;
@@ -242,6 +275,15 @@ export class GameScene extends Phaser.Scene {
       if (ev) this.pendingStory = pendingStory(this.sim.player.hero, `boss.${ev.boss}`);
     }
     handleSimEvents(this, events);
+    for (const ev of events) {
+      if (ev.type !== 'ultFire') continue;
+      if (this.ultShown && ev.player === this.sim.local) { this.ultShown = false; continue; }
+      // кооп (или ульта без заставки у себя): короткий баннер поверх идущей игры
+      if (getSetting('ultCutscene') !== 'off' && !this.scene.isActive('Ult')) {
+        this.scene.launch('Ult', { hero: ev.hero, stage: getSetting('clothingDamage') ? ev.stage : 0, mode: 'banner',
+          name: this.sim.players[ev.player]?.name || '' });
+      }
+    }
     if (this.ls) return; // кооп: хитстоп остановил бы тики только у одного клиента
     const h = FX.hitstop;
     let stop = 0;
@@ -358,6 +400,9 @@ export class GameScene extends Phaser.Scene {
     const start = !!(pad && pad.start);
     if (start && !this.padStart) this.openPause();
     this.padStart = start;
+    const padUlt = !!(pad && pad.ult);
+    if (padUlt && !this.padUlt) this.tryUlt();
+    this.padUlt = padUlt;
     if (!this.scene.isActive('Game')) return;
 
     // Сюжетная сцена (интро на старте, реплика при появлении босса): мир стоит, пока она открыта.
@@ -376,6 +421,7 @@ export class GameScene extends Phaser.Scene {
     this._predict(input);
     this.hitCool -= dt;
     this.fx.update(dt);
+    this.ultFx.update(dt);
     this.world.shake = { x: this.fx.offsetX, y: this.fx.offsetY };
     this.world.update(dt);
     this.hud.update();

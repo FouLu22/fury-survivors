@@ -156,6 +156,12 @@ export function installDebug(game) {
         if (p) p.hp = p.maxHp || p.hp;
       }, 50);
     },
+    // Только для плейтестов и тестов: шкала ульты своего героя сразу полная (src/core/ultimate.js).
+    fillUlt() {
+      const gs = game.scene.getScene('Game');
+      const p = gs && gs.sim && gs.sim.players[gs.sim.local];
+      if (p) p.ult = 100;
+    },
     debug() {
       // плашки ачивок (сцена Toast поверх всех) — не экран, в списке их нет
       const active = game.scene.getScenes(true).map((s) => s.sys.settings.key)
@@ -178,7 +184,7 @@ export function installDebug(game) {
           waitT: gameScene.ls.waitT, silence: gameScene.ls.silence(gameScene.now()),
           pendingCommands: gameScene.ls.pendingCmds.length, overlay: gameScene.overlay,
         } : null,
-        overlays: ['LevelUp', 'Chest', 'Pause', 'Story'].map((key) => {
+        overlays: ['LevelUp', 'Chest', 'Pause', 'Story', 'Ult'].map((key) => {
           const ui = game.scene.getScene(key);
           return { key, active: game.scene.isActive(key), paused: game.scene.isPaused(key),
             closed: ui?.closed ?? null, alpha: ui?.cameras?.main?.alpha ?? null,
@@ -186,6 +192,7 @@ export function installDebug(game) {
             items: ui?.nav?.items.length ?? 0 };
         }),
         toasts: game.scene.getScene('Toast')?.shownIds?.slice() ?? [],
+        ult: sim ? { charge: sim.player.ult, active: !!sim.player.ultActive, casts: sim.player.ultCount } : null,
         weapons: sim ? sim.player.weapons.map((w) => ({ id: w.id, level: w.level })) : [],
         errors: errors.slice(),
       };

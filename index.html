@@ -30,7 +30,7 @@
         if (document.querySelector('#game canvas')) return;
         var el = document.createElement('pre');
         el.style.cssText = 'position:fixed;inset:0;margin:0;padding:16px;color:#fff;background:#000;font:14px monospace;white-space:pre-wrap;z-index:20';
-        el.textContent = 'The game did not start.\nPlease send a screenshot of this screen.\n\n'
+        el.textContent = 'The game did not start.\nPlease send a screenshot of this screen.\nIf you use an ad blocker, try turning it off for this site.\n\n'
           + navigator.userAgent + '\n\n' + (errs.length ? errs.join('\n') : 'No errors caught (game script never ran).');
         document.body.appendChild(el);
       }, 10000);

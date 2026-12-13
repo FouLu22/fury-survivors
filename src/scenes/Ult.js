@@ -116,7 +116,8 @@ export class UltScene extends Phaser.Scene {
       const src = this.textures.get(poseKey).getSourceImage();
       const ph = POSE.h * RENDER_ZOOM;
       const pw = Math.round((src.width / src.height) * ph);
-      const tex = sizedArt(this, poseKey, pw, ph, 0, 0.18);
+      // растворение левого края и низа: у живой позы своё (гримуар упирается в левый край картинки)
+      const tex = sizedArt(this, poseKey, pw, ph, 0, this.live && rig.fade != null ? rig.fade : 0.18);
       if (this.live) {
         // шейдер рисует сразу в размер мира: масштаб 1, как у картинки с setScale(1 / RENDER_ZOOM)
         this.poseRig = createPoseRig(this, tex, rigKey, rig, pw / RENDER_ZOOM, ph / RENDER_ZOOM, def.color);
@@ -143,6 +144,8 @@ export class UltScene extends Phaser.Scene {
         this.eyes = this.add.image(-EYES.w, EYES.y, tex).setOrigin(0, 0).setScale(1 / RENDER_ZOOM);
       }
       this.root.add([this.eyesFrame, this.eyes]);
+      // живая поза — поверх крупного плана: поднятый над головой гримуар заходит на рамку глаз
+      if (this.poseRig) { this.root.bringToTop(this.pose); this.root.bringToTop(this.sparks); }
     }
 
     const name = t(`ult.${this.opts.hero}.name`);
@@ -223,7 +226,8 @@ export class UltScene extends Phaser.Scene {
     const charge = Math.max(0, Math.min(1, (T - (len - 0.95)) / 0.8));
     const push = 1 + 0.07 * (1 - Math.pow(1 - Math.min(1, T / len), 2));
     const pose = this.pose;
-    pose.x = W + POSE.from + (POSE.x - W - POSE.from) * k - T * 10;
+    const px = this.rig.poseX ?? POSE.x;
+    pose.x = W + POSE.from + (px - W - POSE.from) * k - T * 10;
     pose.y = POSE.top - (push - 1) * 60;       // наезд к лицу, а не к ногам
     pose.setScale(push);
     // параллакс: на въезде передний план опережает, дальше камера плывёт влево и вверх

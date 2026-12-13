@@ -28,6 +28,7 @@ uniform float uArm;        // вытягивание руки (доля)
 uniform float uFloat;      // книга: смещение по y, px
 uniform vec2 uCam;         // параллакс: сдвиг переднего плана относительно дальнего, px
 uniform vec4 uEye;         // глаз: x0, y0 (верх ресниц), x1, y1 (нижнее веко), px
+uniform vec4 uEye2;        // второй глаз (нулевой размер — нет)
 uniform float uBlink;      // 0 открыт .. 1 закрыт
 uniform vec3 uGlow;        // x, y px, сила
 uniform float uGlowR;
@@ -35,6 +36,23 @@ uniform vec3 uGlowColor;
 varying vec2 outTexCoord;
 
 vec2 rot(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }
+
+// Моргание: сжатие глаза к нижнему веку с полоской ресниц, кожа века — из-под глаза.
+vec2 blink(vec2 q, vec4 e, float b) {
+  vec2 c = vec2((e.x + e.z) * 0.5, e.y);
+  float hw = (e.z - e.x) * 0.5;
+  float eh = e.w - e.y;
+  if (hw <= 0.0) return q;
+  float m = clamp(1.0 - pow(abs(q.x - c.x) / hw, 4.0), 0.0, 1.0);
+  if (m > 0.0 && q.y > e.y - eh * 0.2 && q.y < e.w + eh * 0.25) {
+    float lid = e.y + eh * b * m;
+    float lash = eh * 0.28;
+    if (q.y < lid) q.y = e.w + eh * 0.25 + (q.y - e.y) * 0.15;
+    else if (q.y < lid + lash) q.y = e.y + (q.y - lid);
+    else q.y = mix(q.y, e.w, b * m * 0.6);
+  }
+  return q;
+}
 
 void main() {
   vec2 uv = vec2(outTexCoord.x, 1.0 - outTexCoord.y);
@@ -62,21 +80,8 @@ void main() {
   q -= (mb.b - 0.5) * uCam;
   // моргание
   if (uBlink > 0.0) {
-    vec2 c = vec2((uEye.x + uEye.z) * 0.5, uEye.y);
-    float hw = (uEye.z - uEye.x) * 0.5;
-    float eh = uEye.w - uEye.y;
-    float m = clamp(1.0 - pow(abs(q.x - c.x) / hw, 4.0), 0.0, 1.0);
-    if (m > 0.0 && q.y > uEye.y - eh * 0.2 && q.y < uEye.w + eh * 0.25) {
-      float lid = uEye.y + eh * uBlink * m;          // где сейчас верхнее веко
-      float lash = eh * 0.28;
-      if (q.y < lid) {
-        q.y = uEye.w + eh * 0.25 + (q.y - uEye.y) * 0.15;   // кожа века: берём щёку под глазом
-      } else if (q.y < lid + lash) {
-        q.y = uEye.y + (q.y - lid);                        // полоска ресниц едет вниз с веком
-      } else {
-        q.y = mix(q.y, uEye.w, uBlink * m * 0.6);           // остаток глаза сжат к нижнему веку
-      }
-    }
+    q = blink(q, uEye, uBlink);
+    q = blink(q, uEye2, uBlink);
   }
   vec4 col = texture2D(uPose, q / uSize);
   if (q.x < 0.0 || q.y < 0.0 || q.x > uSize.x || q.y > uSize.y) col = vec4(0.0);
@@ -137,7 +142,7 @@ function ensureShaders(scene) {
       uHeadPivot: U('2f', { x: 0, y: 0 }), uHead: U('3f', { x: 0, y: 0, z: 0 }),
       uChest: U('2f', { x: 0, y: 0 }), uBreath: U('2f', { x: 0, y: 0 }),
       uShoulder: U('2f', { x: 0, y: 0 }), uArm: U('1f', 0), uFloat: U('1f', 0), uCam: U('2f', { x: 0, y: 0 }),
-      uEye: U('4f', { x: 0, y: 0, z: 1, w: 1 }), uBlink: U('1f', 0),
+      uEye: U('4f', { x: 0, y: 0, z: 1, w: 1 }), uEye2: U('4f', { x: 0, y: 0, z: 0, w: 0 }), uBlink: U('1f', 0),
       uGlow: U('3f', { x: 0, y: 0, z: 0 }), uGlowR: U('1f', 40), uGlowColor: U('3f', { x: 1, y: 1, z: 1 }),
     }));
   }
@@ -179,6 +184,7 @@ export function createPoseRig(scene, texKey, rigKey, rig, w, h, color) {
   set(sh, 'uShoulder', { x: rig.shoulder[0], y: rig.shoulder[1] });
   set(sh, 'uWindDir', { x: rig.wind[0], y: rig.wind[1] });
   set(sh, 'uEye', { x: rig.eye[0], y: rig.eye[1], z: rig.eye[2], w: rig.eye[3] });
+  if (rig.eye2) set(sh, 'uEye2', { x: rig.eye2[0], y: rig.eye2[1], z: rig.eye2[2], w: rig.eye2[3] });
   set(sh, 'uGlowR', rig.glow[2]);
   set(sh, 'uGlowColor', hex3(color));
   return {
